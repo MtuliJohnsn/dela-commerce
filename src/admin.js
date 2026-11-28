@@ -28,6 +28,16 @@ export async function admin(req,env,url){
  const b=await req.json();if(typeof b.query!=='string'||b.query.trim().length<2||b.query.length>100)return json({error:'Enter a search term (2–100 characters)'},400);
  try{return json({products:await cjSearch(env,b.query.trim())});}catch(e){const m=String(e.message);return json({error:/^CJ (search (network failure|redirect \(HTTP \d+\)|non-JSON response \(HTTP \d+\)|rejected \(HTTP \d+, code \d+\)|unexpected response format)|authentication failed \(code \d+\))$/.test(m)?m:'CJ search unavailable; authentication or transport error'},502);}
  }
+ if(url.pathname==='/api/admin/cj/import'&&req.method==='POST'){
+ const b=await req.json(),p=b.product;
+ if(!p||typeof p.pid!=='string'||!p.pid.trim()||p.pid.length>180||typeof p.name!=='string'||!p.name.trim()||!Number.isSafeInteger(b.category_id)||!/^\d+(\.\d{1,2})?$/.test(String(p.price)))return json({error:'Product ID, category and single numeric supplier price required'},400);
+ const cost=Math.round(Number(p.price)*100),price=Math.round(Number(b.price_cents));
+ if(!Number.isSafeInteger(cost)||cost<=0||!Number.isSafeInteger(price)||price<cost)return json({error:'Review supplier and selling prices'},400);
+ let image=null;try{const u=new URL(p.image);if(u.protocol==='https:'&&u.href.length<=2048)image=u.href;}catch{}
+ const ref='pid:'+p.pid.trim();
+ const r=await env.DB.prepare("INSERT INTO products(name,category_id,price_cents,cost_cents,description,supplier,supplier_sku,active,image_url) SELECT ?,?,?,?,'','CJdropshipping',?,0,? WHERE NOT EXISTS (SELECT 1 FROM products WHERE supplier='CJdropshipping' AND supplier_sku=?) RETURNING id").bind(p.name.trim().slice(0,200),b.category_id,price,cost,ref,image,ref).first();
+ return json({ok:true,duplicate:!r,id:r?.id??null});
+ }
  if(url.pathname==='/api/admin/cj/variants'&&req.method==='POST'){
  const b=await req.json();if(!Number.isSafeInteger(b.id))return json({error:'Save product first'},400);
  const p=await env.DB.prepare('SELECT supplier,supplier_sku FROM products WHERE id=?').bind(b.id).first();
