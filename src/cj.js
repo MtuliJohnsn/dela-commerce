@@ -7,3 +7,10 @@ async function token(env){
  return pending;
 }
 export async function cjStatus(env){await token(env);return {connected:true};}
+
+export async function cjSearch(env,query){
+ const u=new URL(base+'/product/list');u.searchParams.set('productNameEn',query);u.searchParams.set('pageNum','1');u.searchParams.set('pageSize','20');
+ const r=await fetch(u,{headers:{'CJ-Access-Token':await token(env)},redirect:'error'});const j=await r.json();
+ if(!r.ok||!j.result||!Array.isArray(j.data?.list))throw Error('CJ search failed (code '+(Number(j.code)||r.status)+')');
+ return j.data.list.map(p=>({pid:String(p.pid||''),name:String(p.productNameEn||''),image:String(p.productImage||''),price:String(p.sellPrice??''),sku:String(p.productSku||'')})).filter(p=>p.pid&&p.name);
+}
