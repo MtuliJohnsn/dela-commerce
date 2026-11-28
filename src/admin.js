@@ -1,4 +1,5 @@
-import {cjStatus,cjSearch,cjVariants,cjQuote} from './cj.js';
+import {supplierList,supplierAdapter} from './suppliers.js';
+const {status:cjStatus,search:cjSearch,variants:cjVariants,quote:cjQuote}=supplierAdapter('cj');
 const enc=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 async function digest(s){return hex(await crypto.subtle.digest('SHA-256',enc.encode(s)));}
@@ -30,6 +31,7 @@ export async function admin(req,env,url){
   return json({ok:true},200,{'Set-Cookie':cookie+'='+s+'.'+await sign(s,env.SESSION_SECRET)+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=3600'});
  }
  if(!await valid(req,env))return json({error:'Login required'},401);
+ if(url.pathname==='/api/admin/suppliers'&&req.method==='GET')return json({suppliers:supplierList(env)});
  if(url.pathname==='/api/admin/cj/status'&&req.method==='POST'){try{return json(await cjStatus(env));}catch(e){return json({error:/^CJ (authentication failed|API|network request failed|endpoint redirected|non-JSON response)/.test(e.message)||e.message==='CJ_API_KEY missing'?e.message:'CJ connection unavailable'},502);}}
  if(url.pathname==='/api/admin/cj/search'&&req.method==='POST'){
  const b=await req.json();if(typeof b.query!=='string'||b.query.trim().length<2||b.query.length>100)return json({error:'Enter a search term (2–100 characters)'},400);
