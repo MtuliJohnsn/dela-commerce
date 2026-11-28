@@ -53,7 +53,7 @@ export async function admin(req,env,url){
  const b=await req.json();if(!Number.isSafeInteger(b.id)||typeof b.vid!=='string'||!/^\d{5}$/.test(b.zip||''))return json({error:'Select saved variant and enter US ZIP code'},400);
  const v=await env.DB.prepare('SELECT v.cost_cents,p.price_cents FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.product_id=? AND v.supplier_vid=? AND p.supplier=?').bind(b.id,b.vid,'CJdropshipping').first();
  if(!v)return json({error:'Saved variant not found'},404);
- try{return json({...await cjQuote(env,b.vid,b.zip),cost_cents:v.cost_cents,price_cents:v.price_cents});}catch(e){return json({error:/^CJ quote failed \(code \d+\)$/.test(e.message)?e.message:'CJ inventory or shipping unavailable'},502);}
+ try{return json({...await cjQuote(env,b.vid,b.zip),cost_cents:v.cost_cents,price_cents:v.price_cents});}catch(e){return json({error:/^CJ (inventory|shipping) (authentication failed|network failure|redirect HTTP \d+|non-JSON HTTP \d+|rejected \(HTTP \d+, code \d+\)|unexpected data format)$/.test(e.message)?e.message:'CJ inventory or shipping unavailable'},502);}
  }
  if(url.pathname==='/api/admin/cj/saved-variants'&&req.method==='POST'){
  const b=await req.json();if(!Number.isSafeInteger(b.id))return json({error:'Save product first'},400);
