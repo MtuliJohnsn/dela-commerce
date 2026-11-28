@@ -1,0 +1,42 @@
+const enc=new TextEncoder();
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+async function digest(s){return hex(await crypto.subtle.digest('SHA-256',enc.encode(s)));}
+async function equal(a,b){const x=await digest(a),y=await digest(b);let d=0;for(let i=0;i<x.length;i++)d|=x.charCodeAt(i)^y.charCodeAt(i);return d===0;}
+const cookie='__Host-dela_admin';
+const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
+const json=(data,status=200,extra={})=>Response.json(data,{status,headers:{...headers,...extra}});
+async function sign(s,secret){const k=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return hex(await crypto.subtle.sign('HMAC',k,enc.encode(s)));}
+async function valid(req,env){const t=req.headers.get('Cookie')?.split(';').map(x=>x.trim()).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1)||'';const [expiry,nonce,sig,...rest]=t.split('.');return !rest.length&&/^\d+$/.test(expiry||'')&&Number(expiry)>Date.now()&&Number(expiry)<Date.now()+3600001&&/^[a-f0-9-]{36}$/.test(nonce||'')&&/^[a-f0-9]{64}$/.test(sig||'')&&await equal(sig,await sign(expiry+'.'+nonce,env.SESSION_SECRET));}
+export async function admin(req,env,url){
+ if(!env.ADMIN_EMAIL||!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<24||!env.SESSION_SECRET||env.SESSION_SECRET.length<32)return json({error:'Admin configuration required'},503);
+ if(req.method!=='GET'&&(req.headers.get('Origin')!==url.origin||!req.headers.get('Content-Type')?.startsWith('application/json')))return json({error:'Invalid request'},403);
+ if(url.pathname==='/api/admin/login'&&req.method==='POST'){
+  const bucket=Math.floor(Date.now()/900000);
+  const key=await digest((req.headers.get('CF-Connecting-IP')||'unknown')+':'+bucket);
+  const row=await env.DB.prepare('INSERT INTO admin_attempts(k, attempts, bucket) VALUES (?,1,?) ON CONFLICT(k) DO UPDATE SET attempts=attempts+1 RETURNING attempts').bind(key,bucket).first();
+  if(row.attempts>5)return json({error:'Try again in 15 minutes'},429);
+  const b=await req.json();if(typeof b.email!=='string'||typeof b.password!=='string'||b.email.length>320||b.password.length>1024)return json({error:'Invalid credentials'},401);
+  const a=await equal(b.email.trim().toLowerCase(),env.ADMIN_EMAIL.trim().toLowerCase()),p=await equal(b.password,env.ADMIN_PASSWORD);
+  if(!a||!p)return json({error:'Invalid credentials'},401);
+  const s=(Date.now()+3600000)+'.'+crypto.randomUUID();
+  return json({ok:true},200,{'Set-Cookie':cookie+'='+s+'.'+await sign(s,env.SESSION_SECRET)+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=3600'});
+ }
+ if(!await valid(req,env))return json({error:'Login required'},401);
+ if(url.pathname==='/api/admin/logout'&&req.method==='POST')return json({ok:true},200,{'Set-Cookie':cookie+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'});
+ if(url.pathname==='/api/admin/catalog'&&req.method==='GET'){
+  const [p,c,o]=await env.DB.batch([env.DB.prepare('SELECT * FROM products ORDER BY id DESC LIMIT 200'),env.DB.prepare('SELECT * FROM categories ORDER BY name'),env.DB.prepare('SELECT COUNT(*) AS orders FROM orders')]);
+  return json({products:p.results,categories:c.results,orders:o.results[0].orders});
+ }
+ if(url.pathname==='/api/admin/categories'&&req.method==='POST'){
+  const b=await req.json();if(typeof b.name!=='string'||!b.name.trim()||b.name.length>100)return json({error:'Invalid category'},400);
+  await env.DB.prepare('INSERT OR IGNORE INTO categories(name) VALUES (?)').bind(b.name.trim()).run();return json({ok:true});
+ }
+ if(url.pathname==='/api/admin/products'&&req.method==='POST'){
+  const b=await req.json();if(typeof b.name!=='string'||!b.name.trim()||b.name.length>200||!Number.isSafeInteger(b.category_id)||!Number.isSafeInteger(b.price_cents)||b.price_cents<0||!Number.isSafeInteger(b.cost_cents)||b.cost_cents<0)return json({error:'Invalid product'},400);
+  const fields=[b.name.trim(),b.category_id,b.price_cents,b.cost_cents,String(b.description||'').slice(0,4000),String(b.supplier||'').slice(0,200),String(b.supplier_sku||'').slice(0,200),b.active===true?1:0];
+  if(b.id!=null){if(!Number.isSafeInteger(b.id))return json({error:'Invalid ID'},400);await env.DB.prepare('UPDATE products SET name=?,category_id=?,price_cents=?,cost_cents=?,description=?,supplier=?,supplier_sku=?,active=? WHERE id=?').bind(...fields,b.id).run();}
+  else await env.DB.prepare('INSERT INTO products(name,category_id,price_cents,cost_cents,description,supplier,supplier_sku,active) VALUES (?,?,?,?,?,?,?,?)').bind(...fields).run();
+  return json({ok:true});
+ }
+ return json({error:'Not found'},404);
+}
