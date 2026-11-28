@@ -16,7 +16,7 @@ export async function cjSearch(env,query){
 }
 
 export async function cjVariants(env,sku){
- const u=new URL(base+'/product/variant/query');u.searchParams.set(/^(\d{10,}|[a-f0-9]{8}-[a-f0-9-]{27})$/i.test(sku.trim())?'pid':'productSku',sku.trim());
+ const u=new URL(base+'/product/variant/query');u.searchParams.set(sku.startsWith('pid:')?'pid':/^(\d{10,}|[a-f0-9]{8}-[a-f0-9-]{27})$/i.test(sku.trim())?'pid':'productSku',sku.replace(/^pid:/,'').trim());
  let access;try{access=await token(env);}catch(e){throw Error('CJ variant authentication failed');}let r;try{r=await fetch(u,{headers:{'CJ-Access-Token':access},redirect:'manual'});}catch{throw Error('CJ variant network failure');}if(r.status>=300&&r.status<400)throw Error('CJ variant redirect HTTP '+r.status);let j;try{j=await r.json();}catch{throw Error('CJ variant non-JSON HTTP '+r.status);}
  if(!r.ok||!j.result||!Array.isArray(j.data))throw Error('CJ variant lookup failed (code '+(Number(j.code)||r.status)+')');
  return j.data.map(v=>({vid:String(v.vid||''),sku:String(v.variantSku||''),options:String(v.variantKey||v.variantNameEn||''),cost_cents:v.variantSellPrice!=null&&v.variantSellPrice!==''&&Number.isFinite(Number(v.variantSellPrice))&&Number(v.variantSellPrice)>=0?Math.round(Number(v.variantSellPrice)*100):null})).filter(v=>v.vid);
