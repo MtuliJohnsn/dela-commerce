@@ -21,3 +21,16 @@ export async function cjVariants(env,sku){
  if(!r.ok||!j.result||!Array.isArray(j.data))throw Error('CJ variant lookup failed (code '+(Number(j.code)||r.status)+')');
  return j.data.map(v=>({vid:String(v.vid||''),sku:String(v.variantSku||''),options:String(v.variantKey||v.variantNameEn||''),cost_cents:v.variantSellPrice!=null&&v.variantSellPrice!==''&&Number.isFinite(Number(v.variantSellPrice))&&Number(v.variantSellPrice)>=0?Math.round(Number(v.variantSellPrice)*100):null})).filter(v=>v.vid);
 }
+
+async function cjRead(env,path,body){
+ const r=await fetch(base+path,{method:body?'POST':'GET',headers:{'CJ-Access-Token':await token(env),'Content-Type':'application/json'},redirect:'error',...(body?{body:JSON.stringify(body)}:{})});
+ const j=await r.json();if(!r.ok||!j.result||!Array.isArray(j.data))throw Error('CJ quote failed (code '+(Number(j.code)||r.status)+')');return j.data;
+}
+export async function cjQuote(env,vid,zip){
+ const stock=await cjRead(env,'/product/stock/queryByVid?vid='+encodeURIComponent(vid));
+ const warehouses=stock.filter(w=>/^[A-Z]{2}$/.test(w.countryCode)&&Number.isSafeInteger(Number(w.cjInventoryNum))&&Number(w.cjInventoryNum)>0).map(w=>({country:w.countryCode,stock:Number(w.cjInventoryNum)}));
+ const origin=warehouses.find(w=>w.country==='US')||warehouses[0];
+ if(!origin)return {warehouses,origin:null,shipping:[]};
+ const raw=await cjRead(env,'/logistic/freightCalculate',{startCountryCode:origin.country,endCountryCode:'US',zip,products:[{vid,quantity:1}]});
+ return {warehouses,origin:origin.country,shipping:raw.filter(x=>x.logisticPrice!=null&&x.logisticPrice!==''&&Number.isFinite(Number(x.logisticPrice))&&Number(x.logisticPrice)>=0).map(x=>({name:String(x.logisticName||''),days:String(x.logisticAging||''),cents:Math.round(Number(x.logisticPrice)*100)})).sort((a,b)=>a.cents-b.cents)};
+}
