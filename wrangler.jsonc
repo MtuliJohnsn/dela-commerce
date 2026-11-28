@@ -1,1 +1,14 @@
-{"name":"dela-commerce","compatibility_date":"2026-01-01","assets":{"directory":"./public"}}
+{
+  "name": "dela-commerce",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./public"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dela-db",
+      "database_id": "0473f086-3b01-4499-9f34-f4394c6e56f2"
+    }
+  ]
+}
