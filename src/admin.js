@@ -49,11 +49,12 @@ export async function admin(req,env,url){
  if(existing.n)return json({ok:true,duplicate:!r,id:saved.id,variant_count:existing.n});
  try{const variants=await syncVariants(env,saved.id,ref);return json({ok:true,duplicate:!r,id:saved.id,variant_count:variants.length});}catch{return json({ok:true,duplicate:!r,id:saved.id,warning:'Draft saved; variant sync failed. Retry from product editor.'});}
  }
+ if(url.pathname==='/api/admin/version'&&req.method==='GET')return json({version:'quote-diagnostics-v3'});
  if(url.pathname==='/api/admin/cj/quote'&&req.method==='POST'){
  const b=await req.json();if(!Number.isSafeInteger(b.id)||typeof b.vid!=='string'||!/^\d{5}$/.test(b.zip||''))return json({error:'Select saved variant and enter US ZIP code'},400);
  const v=await env.DB.prepare('SELECT v.cost_cents,p.price_cents FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.product_id=? AND v.supplier_vid=? AND p.supplier=?').bind(b.id,b.vid,'CJdropshipping').first();
  if(!v)return json({error:'Saved variant not found'},404);
- try{return json({...await cjQuote(env,b.vid,b.zip),cost_cents:v.cost_cents,price_cents:v.price_cents});}catch(e){return json({error:/^CJ (inventory|shipping) (authentication failed|network failure|redirect HTTP \d+|non-JSON HTTP \d+|rejected \(HTTP \d+, code \d+\)|unexpected data format)$/.test(e.message)?e.message:'CJ inventory or shipping unavailable'},502);}
+ try{return json({...await cjQuote(env,b.vid,b.zip),cost_cents:v.cost_cents,price_cents:v.price_cents});}catch(e){return json({error:/^CJ (inventory|shipping) (authentication failed|network failure|redirect HTTP \d+|non-JSON HTTP \d+|rejected \(HTTP \d+, code \d+\)|unexpected data format)$/.test(e.message)?e.message:'CJ quote processing error (v3)'},502);}
  }
  if(url.pathname==='/api/admin/cj/saved-variants'&&req.method==='POST'){
  const b=await req.json();if(!Number.isSafeInteger(b.id))return json({error:'Save product first'},400);
