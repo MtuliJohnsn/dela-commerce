@@ -1,3 +1,4 @@
+import {cjStatus} from './cj.js';
 const enc=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 async function digest(s){return hex(await crypto.subtle.digest('SHA-256',enc.encode(s)));}
@@ -22,6 +23,7 @@ export async function admin(req,env,url){
   return json({ok:true},200,{'Set-Cookie':cookie+'='+s+'.'+await sign(s,env.SESSION_SECRET)+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=3600'});
  }
  if(!await valid(req,env))return json({error:'Login required'},401);
+ if(url.pathname==='/api/admin/cj/status'&&req.method==='POST'){try{return json(await cjStatus(env));}catch(e){return json({error:/^CJ (authentication failed|API)/.test(e.message)||e.message==='CJ_API_KEY missing'?e.message:'CJ connection unavailable'},502);}}
  if(url.pathname==='/api/admin/logout'&&req.method==='POST')return json({ok:true},200,{'Set-Cookie':cookie+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'});
  if(url.pathname==='/api/admin/catalog'&&req.method==='GET'){
   const [p,c,o]=await env.DB.batch([env.DB.prepare('SELECT * FROM products ORDER BY id DESC LIMIT 200'),env.DB.prepare('SELECT * FROM categories ORDER BY name'),env.DB.prepare('SELECT COUNT(*) AS orders FROM orders')]);
