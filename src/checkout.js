@@ -1,5 +1,5 @@
 // Test checkout preflight only. No payment sessions or supplier purchases.
-export async function checkoutPreflight(request,env,url){
+async function validateCart(request,env,url){
  const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
  if(request.method!=='POST')return json({error:'Method not allowed'},405);
  if(request.headers.get('Origin')!==url.origin||!request.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'Invalid request'},403);
@@ -10,11 +10,29 @@ export async function checkoutPreflight(request,env,url){
  for(const item of b.items){
   if(!item||!Number.isSafeInteger(item.id)||item.id<=0||typeof item.option!=='string'||!item.option||item.option.length>500||!Number.isSafeInteger(item.quantity)||item.quantity<1||item.quantity>10)return json({error:'Invalid cart item'},400);
   const key=JSON.stringify([item.id,item.option]);if(seen.has(key))return json({error:'Duplicate cart line'},400);seen.add(key);
-  const {results}=await env.DB.prepare('SELECT p.id,p.name,p.price_cents,v.options,v.cost_cents FROM products p JOIN product_variants v ON v.product_id=p.id WHERE p.active=1 AND p.id=? AND v.options=? LIMIT 2').bind(item.id,item.option).all();
+  const {results}=await env.DB.prepare('SELECT p.id,p.name,p.price_cents,v.options,v.cost_cents,v.supplier_vid,p.supplier FROM products p JOIN product_variants v ON v.product_id=p.id WHERE p.active=1 AND p.id=? AND v.options=? LIMIT 2').bind(item.id,item.option).all();
   if(results.length!==1)return json({error:'Product option unavailable or ambiguous'},409);
   const p=results[0];if(!Number.isSafeInteger(p.price_cents)||p.price_cents<=0||p.cost_cents===null||p.price_cents<p.cost_cents)return json({error:'Product pricing requires review'},409);
   total+=p.price_cents*item.quantity;if(!Number.isSafeInteger(total)||total>1000000)return json({error:'Cart exceeds test limit'},400);
-  lines.push({id:p.id,name:p.name,option:p.options,quantity:item.quantity,unit_price_cents:p.price_cents});
+  lines.push({supplier:p.supplier,supplier_vid:p.supplier_vid,id:p.id,name:p.name,option:p.options,quantity:item.quantity,unit_price_cents:p.price_cents});
  }
- return json({mode:'test',items:lines,subtotal_cents:total,currency:'USD',checkout_enabled:false,reason:'Shipping, inventory and payment verification pending'});
+ return {lines,total};
+}
+
+const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+export async function checkoutPreflight(request,env,url){
+ const v=await validateCart(request,env,url);if(v instanceof Response)return v;
+ return json({mode:'test',items:v.lines.map(({supplier,supplier_vid,...line})=>line),subtotal_cents:v.total,currency:'USD',checkout_enabled:false,reason:'Shipping, inventory and payment verification pending'});
+}
+export async function adminTestCheckout(request,env,url){
+ const v=await validateCart(request,env,url);if(v instanceof Response)return v;
+ if(v.lines.some(l=>!l.supplier||!l.supplier_vid))return json({error:'Supplier variant identity missing'},409);
+ const id=crypto.randomUUID();
+ await env.DB.batch([env.DB.prepare("INSERT INTO test_checkout_orders(id,subtotal_cents) VALUES (?,?)").bind(id,v.total),...v.lines.map(l=>env.DB.prepare("INSERT INTO test_checkout_items(order_id,product_id,product_name,supplier,supplier_vid,option_label,quantity,unit_price_cents) VALUES (?,?,?,?,?,?,?,?)").bind(id,l.id,l.name,l.supplier,l.supplier_vid,l.option,l.quantity,l.unit_price_cents))]);
+ const form=new URLSearchParams({mode:'payment',success_url:url.origin+'/admin/?test_checkout=returned',cancel_url:url.origin+'/admin/?test_checkout=cancelled',client_reference_id:id,'metadata[test_order_id]':id,'shipping_address_collection[allowed_countries][0]':'US','payment_method_types[0]':'card'});
+ v.lines.forEach((l,i)=>{const k='line_items['+i+']';form.set(k+'[price_data][currency]','usd');form.set(k+'[price_data][product_data][name]',('TEST — '+l.name+' / '+l.option).slice(0,250));form.set(k+'[price_data][unit_amount]',String(l.unit_price_cents));form.set(k+'[quantity]',String(l.quantity));});
+ let session;try{const r=await fetch('https://api.stripe.com/v1/checkout/sessions',{method:'POST',headers:{Authorization:'Bearer '+env.STRIPE_SECRET_KEY.trim(),'Content-Type':'application/x-www-form-urlencoded','Idempotency-Key':id},body:form,redirect:'manual'});if(!r.ok){await env.DB.prepare("UPDATE test_checkout_orders SET status='failed' WHERE id=?").bind(id).run();return json({error:'Stripe session rejected (HTTP '+r.status+')'},502);}session=await r.json();}catch{return json({error:'Stripe session outcome uncertain; pending test order retained'},502);}
+ if(session.livemode!==false||typeof session.id!=='string'||!session.id.startsWith('cs_test_')||typeof session.url!=='string'||!session.url.startsWith('https://checkout.stripe.com/'))return json({error:'Unexpected Stripe test session response'},502);
+ await env.DB.prepare("UPDATE test_checkout_orders SET stripe_session_id=?,status='session_created' WHERE id=?").bind(session.id,id).run();
+ return json({url:session.url,order_id:id,mode:'test'});
 }
