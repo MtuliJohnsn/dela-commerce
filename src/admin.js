@@ -1,4 +1,4 @@
-import {cjStatus} from './cj.js';
+import {cjStatus,cjSearch} from './cj.js';
 const enc=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 async function digest(s){return hex(await crypto.subtle.digest('SHA-256',enc.encode(s)));}
@@ -24,6 +24,10 @@ export async function admin(req,env,url){
  }
  if(!await valid(req,env))return json({error:'Login required'},401);
  if(url.pathname==='/api/admin/cj/status'&&req.method==='POST'){try{return json(await cjStatus(env));}catch(e){return json({error:/^CJ (authentication failed|API|network request failed|endpoint redirected|non-JSON response)/.test(e.message)||e.message==='CJ_API_KEY missing'?e.message:'CJ connection unavailable'},502);}}
+ if(url.pathname==='/api/admin/cj/search'&&req.method==='POST'){
+ const b=await req.json();if(typeof b.query!=='string'||b.query.trim().length<2||b.query.length>100)return json({error:'Enter a search term (2–100 characters)'},400);
+ try{return json({products:await cjSearch(env,b.query.trim())});}catch{return json({error:'CJ search unavailable; check API allowance and try later'},502);}
+ }
  if(url.pathname==='/api/admin/logout'&&req.method==='POST')return json({ok:true},200,{'Set-Cookie':cookie+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'});
  if(url.pathname==='/api/admin/catalog'&&req.method==='GET'){
   const [p,c,o]=await env.DB.batch([env.DB.prepare('SELECT * FROM products ORDER BY id DESC LIMIT 200'),env.DB.prepare('SELECT * FROM categories ORDER BY name'),env.DB.prepare('SELECT COUNT(*) AS orders FROM orders')]);
@@ -35,9 +39,10 @@ export async function admin(req,env,url){
  }
  if(url.pathname==='/api/admin/products'&&req.method==='POST'){
   const b=await req.json();if(typeof b.name!=='string'||!b.name.trim()||b.name.length>200||!Number.isSafeInteger(b.category_id)||!Number.isSafeInteger(b.price_cents)||b.price_cents<0||!Number.isSafeInteger(b.cost_cents)||b.cost_cents<0)return json({error:'Invalid product'},400);
-  const fields=[b.name.trim(),b.category_id,b.price_cents,b.cost_cents,String(b.description||'').slice(0,4000),String(b.supplier||'').slice(0,200),String(b.supplier_sku||'').slice(0,200),b.active===true?1:0];
-  if(b.id!=null){if(!Number.isSafeInteger(b.id))return json({error:'Invalid ID'},400);await env.DB.prepare('UPDATE products SET name=?,category_id=?,price_cents=?,cost_cents=?,description=?,supplier=?,supplier_sku=?,active=? WHERE id=?').bind(...fields,b.id).run();}
-  else await env.DB.prepare('INSERT INTO products(name,category_id,price_cents,cost_cents,description,supplier,supplier_sku,active) VALUES (?,?,?,?,?,?,?,?)').bind(...fields).run();
+  let image=null;if(b.image_url){try{const u=new URL(b.image_url);if(u.protocol!=='https:'||u.href.length>2048)throw Error();image=u.href;}catch{return json({error:'Image must be an HTTPS URL'},400);}}
+  const fields=[b.name.trim(),b.category_id,b.price_cents,b.cost_cents,String(b.description||'').slice(0,4000),String(b.supplier||'').slice(0,200),String(b.supplier_sku||'').slice(0,200),b.active===true?1:0,image];
+  if(b.id!=null){if(!Number.isSafeInteger(b.id))return json({error:'Invalid ID'},400);await env.DB.prepare('UPDATE products SET name=?,category_id=?,price_cents=?,cost_cents=?,description=?,supplier=?,supplier_sku=?,active=?,image_url=? WHERE id=?').bind(...fields,b.id).run();}
+  else await env.DB.prepare('INSERT INTO products(name,category_id,price_cents,cost_cents,description,supplier,supplier_sku,active,image_url) VALUES (?,?,?,?,?,?,?,?,?)').bind(...fields).run();
   return json({ok:true});
  }
  return json({error:'Not found'},404);
