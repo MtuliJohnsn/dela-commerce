@@ -32,6 +32,13 @@ export async function admin(req,env,url){
   return json({ok:true},200,{'Set-Cookie':cookie+'='+s+'.'+await sign(s,env.SESSION_SECRET)+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=3600'});
  }
  if(!await valid(req,env))return json({error:'Login required'},401);
+ if(url.pathname==='/api/admin/test-orders'&&req.method==='GET'){
+ const [counts,orders,items]=await env.DB.batch([
+ env.DB.prepare("SELECT status,COUNT(*) AS n FROM test_checkout_orders GROUP BY status"),
+ env.DB.prepare("SELECT id,status,subtotal_cents,currency,created_at FROM test_checkout_orders ORDER BY created_at DESC,id DESC LIMIT 50"),
+ env.DB.prepare("SELECT order_id,product_name,option_label,quantity,unit_price_cents FROM test_checkout_items WHERE order_id IN (SELECT id FROM test_checkout_orders ORDER BY created_at DESC,id DESC LIMIT 50) ORDER BY order_id,product_name,option_label")]);
+ return json({counts:counts.results,orders:orders.results.map(o=>({...o,items:items.results.filter(i=>i.order_id===o.id)}))});
+ }
  if(url.pathname==='/api/admin/stripe/test-checkout'&&req.method==='POST')return adminTestCheckout(req,env,url);
  if(url.pathname==='/api/admin/stripe/status'&&req.method==='POST'){
   const key=String(env.STRIPE_SECRET_KEY||'').trim();
