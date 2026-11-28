@@ -8,6 +8,13 @@ const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Re
 const json=(data,status=200,extra={})=>Response.json(data,{status,headers:{...headers,...extra}});
 async function sign(s,secret){const k=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return hex(await crypto.subtle.sign('HMAC',k,enc.encode(s)));}
 async function valid(req,env){const t=req.headers.get('Cookie')?.split(';').map(x=>x.trim()).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1)||'';const [expiry,nonce,sig,...rest]=t.split('.');return !rest.length&&/^\d+$/.test(expiry||'')&&Number(expiry)>Date.now()&&Number(expiry)<Date.now()+3600001&&/^[a-f0-9-]{36}$/.test(nonce||'')&&/^[a-f0-9]{64}$/.test(sig||'')&&await equal(sig,await sign(expiry+'.'+nonce,env.SESSION_SECRET));}
+async function syncVariants(env,id,ref){
+ const variants=await cjVariants(env,ref);
+ if(!variants.length)throw Error('No variants returned');
+ if(variants.length>500)throw Error('Too many variants for automatic import');
+ await env.DB.batch([env.DB.prepare('DELETE FROM product_variants WHERE product_id=?').bind(id),...variants.map(v=>env.DB.prepare('INSERT INTO product_variants(product_id,supplier_vid,supplier_sku,options,cost_cents) VALUES (?,?,?,?,?)').bind(id,v.vid,v.sku,v.options,v.cost_cents))]);
+ return variants;
+}
 export async function admin(req,env,url){
  if(!env.ADMIN_EMAIL||!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<24||!env.SESSION_SECRET||env.SESSION_SECRET.length<32){ const issues=[]; if(!env.ADMIN_EMAIL)issues.push('ADMIN_EMAIL missing'); if(!env.ADMIN_PASSWORD)issues.push('ADMIN_PASSWORD missing'); else if(env.ADMIN_PASSWORD.length<24)issues.push('ADMIN_PASSWORD too short (minimum 24 characters)'); if(!env.SESSION_SECRET)issues.push('SESSION_SECRET missing'); else if(env.SESSION_SECRET.length<32)issues.push('SESSION_SECRET too short (minimum 32 characters)'); return json({error:'Admin configuration required: '+issues.join('; ')},503); }
  if(req.method!=='GET'&&(req.headers.get('Origin')!==url.origin||!req.headers.get('Content-Type')?.startsWith('application/json')))return json({error:'Invalid request'},403);
@@ -36,13 +43,17 @@ export async function admin(req,env,url){
  let image=null;try{const u=new URL(p.image);if(u.protocol==='https:'&&u.href.length<=2048)image=u.href;}catch{}
  const ref='pid:'+p.pid.trim();
  const r=await env.DB.prepare("INSERT INTO products(name,category_id,price_cents,cost_cents,description,supplier,supplier_sku,active,image_url) SELECT ?,?,?,?,'','CJdropshipping',?,0,? WHERE NOT EXISTS (SELECT 1 FROM products WHERE supplier='CJdropshipping' AND supplier_sku=?) RETURNING id").bind(p.name.trim().slice(0,200),b.category_id,price,cost,ref,image,ref).first();
- return json({ok:true,duplicate:!r,id:r?.id??null});
+ const saved=r||await env.DB.prepare("SELECT id FROM products WHERE supplier='CJdropshipping' AND supplier_sku=?").bind(ref).first();
+ const existing=await env.DB.prepare('SELECT COUNT(*) AS n FROM product_variants WHERE product_id=?').bind(saved.id).first().catch(()=>null);
+ if(!existing)return json({ok:true,duplicate:!r,id:saved.id,warning:'Draft saved; database migration 0003 required'});
+ if(existing.n)return json({ok:true,duplicate:!r,id:saved.id,variant_count:existing.n});
+ try{const variants=await syncVariants(env,saved.id,ref);return json({ok:true,duplicate:!r,id:saved.id,variant_count:variants.length});}catch{return json({ok:true,duplicate:!r,id:saved.id,warning:'Draft saved; variant sync failed. Retry from product editor.'});}
  }
  if(url.pathname==='/api/admin/cj/variants'&&req.method==='POST'){
  const b=await req.json();if(!Number.isSafeInteger(b.id))return json({error:'Save product first'},400);
  const p=await env.DB.prepare('SELECT supplier,supplier_sku FROM products WHERE id=?').bind(b.id).first();
  if(!p||p.supplier!=='CJdropshipping'||!p.supplier_sku)return json({error:'CJ product SKU required'},400);
- try{return json({variants:await cjVariants(env,p.supplier_sku)});}catch(e){return json({error:/^CJ variant (lookup failed \(code \d+\)|authentication failed|network failure|redirect HTTP \d+|non-JSON HTTP \d+)$/.test(e.message)?e.message:'CJ variant lookup unavailable'},502);}
+ try{return json({variants:await syncVariants(env,b.id,p.supplier_sku)});}catch(e){return json({error:/^CJ variant (lookup failed \(code \d+\)|authentication failed|network failure|redirect HTTP \d+|non-JSON HTTP \d+)$/.test(e.message)?e.message:'CJ variant lookup unavailable'},502);}
  }
  if(url.pathname==='/api/admin/logout'&&req.method==='POST')return json({ok:true},200,{'Set-Cookie':cookie+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'});
  if(url.pathname==='/api/admin/catalog'&&req.method==='GET'){
