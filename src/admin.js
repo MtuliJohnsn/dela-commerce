@@ -32,6 +32,21 @@ export async function admin(req,env,url){
   return json({ok:true},200,{'Set-Cookie':cookie+'='+s+'.'+await sign(s,env.SESSION_SECRET)+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=3600'});
  }
  if(!await valid(req,env))return json({error:'Login required'},401);
+ if(url.pathname==='/api/admin/stripe/verify-payment'&&req.method==='POST'){
+ const b=await req.json();if(typeof b.id!=='string'||! /^[a-f0-9-]{36}$/.test(b.id))return json({error:'Invalid order ID'},400);
+ const o=await env.DB.prepare('SELECT * FROM test_checkout_orders WHERE id=?').bind(b.id).first();
+ if(!o||!o.stripe_session_id?.startsWith('cs_test_'))return json({error:'Test session not found'},404);
+ const key=String(env.STRIPE_SECRET_KEY||'').trim();if(!key.startsWith('sk_test_'))return json({error:'Test key required'},503);
+ const r=await fetch('https://api.stripe.com/v1/checkout/sessions/'+encodeURIComponent(o.stripe_session_id),{headers:{Authorization:'Bearer '+key},redirect:'manual'});
+ if(!r.ok)return json({error:'Stripe verification failed (HTTP '+r.status+')'},502);
+ const s=await r.json();
+ if(s.object!=='checkout.session'||s.id!==o.stripe_session_id||s.livemode!==false||s.mode!=='payment'||s.client_reference_id!==o.id||s.metadata?.test_order_id!==o.id||s.currency!=='usd'||s.amount_total!==o.subtotal_cents||s.amount_subtotal!==o.subtotal_cents)return json({error:'Stripe session or amount mismatch'},409);
+ if(s.payment_status==='paid'&&s.status==='complete'){
+ await env.DB.prepare("UPDATE test_checkout_orders SET status='paid' WHERE id=? AND stripe_session_id=? AND status='session_created'").bind(o.id,s.id).run();
+ }
+ const current=await env.DB.prepare('SELECT status FROM test_checkout_orders WHERE id=?').bind(o.id).first();
+ return json({status:current.status,stripe_payment_status:s.payment_status,stripe_session_status:s.status});
+ }
  if(url.pathname==='/api/admin/test-orders'&&req.method==='GET'){
  const [counts,orders,items]=await env.DB.batch([
  env.DB.prepare("SELECT status,COUNT(*) AS n FROM test_checkout_orders GROUP BY status"),
