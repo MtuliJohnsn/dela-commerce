@@ -14,3 +14,10 @@ export async function cjSearch(env,query){
  if(!r.ok||!j.result)throw Error('CJ search rejected (HTTP '+r.status+', code '+(Number(j.code)||0)+')');if(!Array.isArray(j.data?.list))throw Error('CJ search unexpected response format');
  return j.data.list.map(p=>({pid:String(p.pid||''),name:String(p.productNameEn||''),image:String(p.productImage||''),price:String(p.sellPrice??''),sku:String(p.productSku||'')})).filter(p=>p.pid&&p.name);
 }
+
+export async function cjVariants(env,sku){
+ const u=new URL(base+'/product/variant/query');u.searchParams.set('productSku',sku);
+ const r=await fetch(u,{headers:{'CJ-Access-Token':await token(env)},redirect:'error'});const j=await r.json();
+ if(!r.ok||!j.result||!Array.isArray(j.data))throw Error('CJ variant lookup failed (code '+(Number(j.code)||r.status)+')');
+ return j.data.map(v=>({vid:String(v.vid||''),sku:String(v.variantSku||''),options:String(v.variantKey||v.variantNameEn||''),cost_cents:v.variantSellPrice!=null&&v.variantSellPrice!==''&&Number.isFinite(Number(v.variantSellPrice))&&Number(v.variantSellPrice)>=0?Math.round(Number(v.variantSellPrice)*100):null})).filter(v=>v.vid);
+}
