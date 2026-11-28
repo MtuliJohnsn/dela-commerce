@@ -10,7 +10,7 @@ export async function cjStatus(env){await token(env);return {connected:true};}
 
 export async function cjSearch(env,query){
  const u=new URL(base+'/product/list');u.searchParams.set('productNameEn',query);u.searchParams.set('pageNum','1');u.searchParams.set('pageSize','20');
- const r=await fetch(u,{headers:{'CJ-Access-Token':await token(env)},redirect:'error'});const j=await r.json();
- if(!r.ok||!j.result||!Array.isArray(j.data?.list))throw Error('CJ search failed (code '+(Number(j.code)||r.status)+')');
+ const access=await token(env);let r;try{r=await fetch(u,{headers:{'CJ-Access-Token':access},redirect:'manual'});}catch{throw Error('CJ search network failure');}if(r.status>=300&&r.status<400)throw Error('CJ search redirect (HTTP '+r.status+')');let j;try{j=await r.json();}catch{throw Error('CJ search non-JSON response (HTTP '+r.status+')');}
+ if(!r.ok||!j.result)throw Error('CJ search rejected (HTTP '+r.status+', code '+(Number(j.code)||0)+')');if(!Array.isArray(j.data?.list))throw Error('CJ search unexpected response format');
  return j.data.list.map(p=>({pid:String(p.pid||''),name:String(p.productNameEn||''),image:String(p.productImage||''),price:String(p.sellPrice??''),sku:String(p.productSku||'')})).filter(p=>p.pid&&p.name);
 }
