@@ -2,7 +2,11 @@
   "name": "dela-commerce",
   "compatibility_date": "2026-01-01",
   "assets": {
-    "directory": "./public"
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
   },
   "d1_databases": [
     {
@@ -10,5 +14,6 @@
       "database_name": "dela-db",
       "database_id": "0473f086-3b01-4499-9f34-f4394c6e56f2"
     }
-  ]
+  ],
+  "main": "src/worker.js"
 }
