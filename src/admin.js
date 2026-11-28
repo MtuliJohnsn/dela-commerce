@@ -1,3 +1,4 @@
+import {adminTestCheckout} from './checkout.js';
 import {supplierList,supplierAdapter} from './suppliers.js';
 const {status:cjStatus,search:cjSearch,variants:cjVariants,quote:cjQuote}=supplierAdapter('cj');
 const enc=new TextEncoder();
@@ -31,6 +32,7 @@ export async function admin(req,env,url){
   return json({ok:true},200,{'Set-Cookie':cookie+'='+s+'.'+await sign(s,env.SESSION_SECRET)+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=3600'});
  }
  if(!await valid(req,env))return json({error:'Login required'},401);
+ if(url.pathname==='/api/admin/stripe/test-checkout'&&req.method==='POST')return adminTestCheckout(req,env,url);
  if(url.pathname==='/api/admin/stripe/status'&&req.method==='POST'){
   const key=String(env.STRIPE_SECRET_KEY||'').trim();
   if(!key.startsWith('sk_test_'))return json({error:'Stripe test secret key required (sk_test_)'},400);
