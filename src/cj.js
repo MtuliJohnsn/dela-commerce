@@ -23,8 +23,14 @@ export async function cjVariants(env,sku){
 }
 
 async function cjRead(env,path,body){
- const r=await fetch(base+path,{method:body?'POST':'GET',headers:{'CJ-Access-Token':await token(env),'Content-Type':'application/json'},redirect:'error',...(body?{body:JSON.stringify(body)}:{})});
- const j=await r.json();if(!r.ok||!j.result||!Array.isArray(j.data))throw Error('CJ quote failed (code '+(Number(j.code)||r.status)+')');return j.data;
+ const stage=body?'shipping':'inventory';
+ let access;try{access=await token(env);}catch{throw Error('CJ '+stage+' authentication failed');}
+ let r;try{r=await fetch(base+path,{method:body?'POST':'GET',headers:{'CJ-Access-Token':access,'Content-Type':'application/json'},redirect:'manual',...(body?{body:JSON.stringify(body)}:{})});}catch{throw Error('CJ '+stage+' network failure');}
+ if(r.status>=300&&r.status<400)throw Error('CJ '+stage+' redirect HTTP '+r.status);
+ let j;try{j=await r.json();}catch{throw Error('CJ '+stage+' non-JSON HTTP '+r.status);}
+ if(!r.ok||!j.result)throw Error('CJ '+stage+' rejected (HTTP '+r.status+', code '+(Number(j.code)||0)+')');
+ if(!Array.isArray(j.data))throw Error('CJ '+stage+' unexpected data format');
+ return j.data;
 }
 export async function cjQuote(env,vid,zip){
  const stock=await cjRead(env,'/product/stock/queryByVid?vid='+encodeURIComponent(vid));
