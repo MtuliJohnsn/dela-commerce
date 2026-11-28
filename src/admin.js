@@ -1,4 +1,4 @@
-import {cjStatus,cjSearch} from './cj.js';
+import {cjStatus,cjSearch,cjVariants} from './cj.js';
 const enc=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 async function digest(s){return hex(await crypto.subtle.digest('SHA-256',enc.encode(s)));}
@@ -27,6 +27,12 @@ export async function admin(req,env,url){
  if(url.pathname==='/api/admin/cj/search'&&req.method==='POST'){
  const b=await req.json();if(typeof b.query!=='string'||b.query.trim().length<2||b.query.length>100)return json({error:'Enter a search term (2–100 characters)'},400);
  try{return json({products:await cjSearch(env,b.query.trim())});}catch(e){const m=String(e.message);return json({error:/^CJ (search (network failure|redirect \(HTTP \d+\)|non-JSON response \(HTTP \d+\)|rejected \(HTTP \d+, code \d+\)|unexpected response format)|authentication failed \(code \d+\))$/.test(m)?m:'CJ search unavailable; authentication or transport error'},502);}
+ }
+ if(url.pathname==='/api/admin/cj/variants'&&req.method==='POST'){
+ const b=await req.json();if(!Number.isSafeInteger(b.id))return json({error:'Save product first'},400);
+ const p=await env.DB.prepare('SELECT supplier,supplier_sku FROM products WHERE id=?').bind(b.id).first();
+ if(!p||p.supplier!=='CJdropshipping'||!p.supplier_sku)return json({error:'CJ product SKU required'},400);
+ try{return json({variants:await cjVariants(env,p.supplier_sku)});}catch(e){return json({error:/^CJ variant lookup failed \(code \d+\)$/.test(e.message)?e.message:'CJ variant lookup unavailable'},502);}
  }
  if(url.pathname==='/api/admin/logout'&&req.method==='POST')return json({ok:true},200,{'Set-Cookie':cookie+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'});
  if(url.pathname==='/api/admin/catalog'&&req.method==='GET'){
