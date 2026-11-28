@@ -26,7 +26,7 @@ export async function admin(req,env,url){
  if(url.pathname==='/api/admin/cj/status'&&req.method==='POST'){try{return json(await cjStatus(env));}catch(e){return json({error:/^CJ (authentication failed|API|network request failed|endpoint redirected|non-JSON response)/.test(e.message)||e.message==='CJ_API_KEY missing'?e.message:'CJ connection unavailable'},502);}}
  if(url.pathname==='/api/admin/cj/search'&&req.method==='POST'){
  const b=await req.json();if(typeof b.query!=='string'||b.query.trim().length<2||b.query.length>100)return json({error:'Enter a search term (2–100 characters)'},400);
- try{return json({products:await cjSearch(env,b.query.trim())});}catch{return json({error:'CJ search unavailable; check API allowance and try later'},502);}
+ try{return json({products:await cjSearch(env,b.query.trim())});}catch(e){const m=String(e.message);return json({error:/^CJ (search (network failure|redirect \(HTTP \d+\)|non-JSON response \(HTTP \d+\)|rejected \(HTTP \d+, code \d+\)|unexpected response format)|authentication failed \(code \d+\))$/.test(m)?m:'CJ search unavailable; authentication or transport error'},502);}
  }
  if(url.pathname==='/api/admin/logout'&&req.method==='POST')return json({ok:true},200,{'Set-Cookie':cookie+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'});
  if(url.pathname==='/api/admin/catalog'&&req.method==='GET'){
