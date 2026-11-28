@@ -1,3 +1,4 @@
+import {stripeWebhook} from './stripe-webhook.js';
 import {admin} from './admin.js';
 import {checkoutPreflight} from './checkout.js';
 export default {
@@ -5,6 +6,7 @@ export default {
   const url = new URL(request.url);
   if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
   const json = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+  if (url.pathname === '/api/stripe/webhook') { try { return await stripeWebhook(request,env); } catch { return json({error:'Webhook processing unavailable'},503); } }
   if (url.pathname.startsWith('/api/admin/')) { try { return await admin(request,env,url); } catch { return json({error:'Admin service unavailable'},503); } }
   if (url.pathname === '/api/checkout/preflight') { try { return await checkoutPreflight(request,env,url); } catch { return json({error:'Checkout validation unavailable'},503); } }
   if (request.method !== 'GET') return json({error:'Method not allowed'},405);
