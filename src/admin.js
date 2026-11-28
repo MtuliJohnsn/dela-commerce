@@ -32,7 +32,7 @@ export async function admin(req,env,url){
  const b=await req.json();if(!Number.isSafeInteger(b.id))return json({error:'Save product first'},400);
  const p=await env.DB.prepare('SELECT supplier,supplier_sku FROM products WHERE id=?').bind(b.id).first();
  if(!p||p.supplier!=='CJdropshipping'||!p.supplier_sku)return json({error:'CJ product SKU required'},400);
- try{return json({variants:await cjVariants(env,p.supplier_sku)});}catch(e){return json({error:/^CJ variant lookup failed \(code \d+\)$/.test(e.message)?e.message:'CJ variant lookup unavailable'},502);}
+ try{return json({variants:await cjVariants(env,p.supplier_sku)});}catch(e){return json({error:/^CJ variant (lookup failed \(code \d+\)|authentication failed|network failure|redirect HTTP \d+|non-JSON HTTP \d+)$/.test(e.message)?e.message:'CJ variant lookup unavailable'},502);}
  }
  if(url.pathname==='/api/admin/logout'&&req.method==='POST')return json({ok:true},200,{'Set-Cookie':cookie+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'});
  if(url.pathname==='/api/admin/catalog'&&req.method==='GET'){
