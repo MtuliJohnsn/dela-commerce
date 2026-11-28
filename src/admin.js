@@ -31,6 +31,18 @@ export async function admin(req,env,url){
   return json({ok:true},200,{'Set-Cookie':cookie+'='+s+'.'+await sign(s,env.SESSION_SECRET)+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=3600'});
  }
  if(!await valid(req,env))return json({error:'Login required'},401);
+ if(url.pathname==='/api/admin/stripe/status'&&req.method==='POST'){
+  const key=String(env.STRIPE_SECRET_KEY||'').trim();
+  if(!key.startsWith('sk_test_'))return json({error:'Stripe test secret key required (sk_test_)'},400);
+  try{
+   const r=await fetch('https://api.stripe.com/v1/balance',{headers:{Authorization:'Bearer '+key},redirect:'error',signal:AbortSignal.timeout(10000)});
+   if(!r.ok)return json({error:'Stripe connection rejected (HTTP '+r.status+')'},502);
+   const b=await r.json();
+   if(b.object!=='balance'||b.livemode!==false)return json({error:'Stripe test mode could not be verified'},502);
+   return json({connected:true,mode:'test'});
+  }catch{return json({error:'Stripe connection unavailable'},502);}
+ }
+
  if(url.pathname==='/api/admin/suppliers'&&req.method==='GET')return json({suppliers:supplierList(env)});
  if(url.pathname==='/api/admin/cj/status'&&req.method==='POST'){try{return json(await cjStatus(env));}catch(e){return json({error:/^CJ (authentication failed|API|network request failed|endpoint redirected|non-JSON response)/.test(e.message)||e.message==='CJ_API_KEY missing'?e.message:'CJ connection unavailable'},502);}}
  if(url.pathname==='/api/admin/cj/search'&&req.method==='POST'){
