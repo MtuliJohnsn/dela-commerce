@@ -17,7 +17,9 @@ export default {
    }
    if (url.pathname === '/api/products') {
     const {results}=await env.DB.prepare('SELECT p.id,p.name,p.description,p.price_cents,p.image_url,c.name AS category FROM products p JOIN categories c ON c.id=p.category_id WHERE p.active=1 ORDER BY p.id LIMIT 100').all();
-    return json({products:results});
+    const variants=await env.DB.prepare("SELECT v.product_id,v.options FROM product_variants v JOIN products p ON p.id=v.product_id WHERE p.active=1 ORDER BY v.product_id,v.options").all();
+    const byProduct=new Map();for(const v of variants.results){if(!v.options)continue;const list=byProduct.get(v.product_id)||[];if(!list.includes(v.options))list.push(v.options);byProduct.set(v.product_id,list);}
+    return json({products:results.map(p=>({...p,variants:byProduct.get(p.id)||[]}))});
    }
    return json({error:'Not found'},404);
   } catch { return json({error:'Service unavailable'},503); }
