@@ -37,8 +37,10 @@ export async function cjQuote(env,vid,zip){
  const qty=x=>x!==null&&x!==undefined&&x!==''&&Number.isSafeInteger(Number(x))&&Number(x)>=0?Number(x):null;
  const warehouses=stock.filter(w=>w&&typeof w==='object').map(w=>({country:String(w.countryCode||'').trim().toUpperCase(),name:String(w.areaEn||''),stock:qty(w.cjInventoryNum),factory:qty(w.factoryInventoryNum),total:qty(w.totalInventoryNum)}));
  const eligible=warehouses.filter(w=>/^[A-Z]{2}$/.test(w.country)&&w.stock>0);
- const origin=eligible.find(w=>w.country==='US')||eligible[0];
+ const factory=warehouses.filter(w=>w.country==='CN'&&w.factory>0);
+ const origin=eligible.find(w=>w.country==='US')||eligible[0]||factory[0];
+ const factoryOnly=!!origin&&!(origin.stock>0);
  if(!origin)return {warehouses,origin:null,shipping:[]};
  const raw=await cjRead(env,'/logistic/freightCalculate',{startCountryCode:origin.country,endCountryCode:'US',zip,products:[{vid,quantity:1}]});
- return {warehouses,origin:origin.country,shipping:raw.filter(x=>x&&typeof x==='object'&&x.logisticPrice!=null&&x.logisticPrice!==''&&Number.isFinite(Number(x.logisticPrice))&&Number(x.logisticPrice)>=0).map(x=>({name:String(x.logisticName||''),days:String(x.logisticAging||''),cents:Math.round(Number(x.logisticPrice)*100)})).sort((a,b)=>a.cents-b.cents)};
+ return {warehouses,origin:origin.country,factoryOnly,shipping:raw.filter(x=>x&&typeof x==='object'&&x.logisticPrice!=null&&x.logisticPrice!==''&&Number.isFinite(Number(x.logisticPrice))&&Number(x.logisticPrice)>=0).map(x=>({name:String(x.logisticName||''),days:String(x.logisticAging||''),cents:Math.round(Number(x.logisticPrice)*100)})).sort((a,b)=>a.cents-b.cents)};
 }
