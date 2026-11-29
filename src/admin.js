@@ -1,3 +1,4 @@
+import {syncTestShipping} from './shipping.js';
 import {adminTestCheckout} from './checkout.js';
 import {supplierList,supplierAdapter} from './suppliers.js';
 const {status:cjStatus,search:cjSearch,variants:cjVariants,quote:cjQuote}=supplierAdapter('cj');
@@ -47,10 +48,11 @@ export async function admin(req,env,url){
  const current=await env.DB.prepare('SELECT status FROM test_checkout_orders WHERE id=?').bind(o.id).first();
  return json({status:current.status,stripe_payment_status:s.payment_status,stripe_session_status:s.status});
  }
+ if(url.pathname==='/api/admin/stripe/sync-shipping'&&req.method==='POST')return json(await syncTestShipping(env));
  if(url.pathname==='/api/admin/test-orders'&&req.method==='GET'){
  const [counts,orders,items]=await env.DB.batch([
  env.DB.prepare("SELECT status,COUNT(*) AS n FROM test_checkout_orders GROUP BY status"),
- env.DB.prepare("SELECT id,status,subtotal_cents,currency,created_at FROM test_checkout_orders ORDER BY created_at DESC,id DESC LIMIT 50"),
+ env.DB.prepare("SELECT o.id,o.status,o.subtotal_cents,o.currency,o.created_at,a.city AS shipping_city,a.state AS shipping_state,a.country AS shipping_country FROM test_checkout_orders o LEFT JOIN test_shipping_addresses a ON a.order_id=o.id ORDER BY o.created_at DESC,o.id DESC LIMIT 50"),
  env.DB.prepare("SELECT order_id,product_name,option_label,quantity,unit_price_cents FROM test_checkout_items WHERE order_id IN (SELECT id FROM test_checkout_orders ORDER BY created_at DESC,id DESC LIMIT 50) ORDER BY order_id,product_name,option_label")]);
  return json({counts:counts.results,orders:orders.results.map(o=>({...o,items:items.results.filter(i=>i.order_id===o.id)}))});
  }
