@@ -125,6 +125,14 @@ export async function admin(req,env,url){
  if(url.pathname==='/api/admin/products'&&req.method==='POST'){
   const b=await req.json();if(typeof b.name!=='string'||!b.name.trim()||b.name.length>200||!Number.isSafeInteger(b.category_id)||!Number.isSafeInteger(b.price_cents)||b.price_cents<0||!Number.isSafeInteger(b.cost_cents)||b.cost_cents<0)return json({error:'Invalid product'},400);
   let image=null;if(b.image_url){try{const u=new URL(b.image_url);if(u.protocol!=='https:'||u.href.length>2048)throw Error();image=u.href;}catch{return json({error:'Image must be an HTTPS URL'},400);}}
+  // Active means visible in the test storefront, never approved for live sale.
+  if(b.active===true){
+   if(!Number.isSafeInteger(b.id)||b.supplier!=='CJdropshipping'||!b.supplier_sku||!image||b.price_cents<=0)return json({error:'Preview publication requires a saved CJ product, image and positive price'},409);
+   const p=await env.DB.prepare('SELECT supplier,supplier_sku FROM products WHERE id=?').bind(b.id).first();
+   if(!p||p.supplier!==b.supplier||p.supplier_sku!==b.supplier_sku)return json({error:'Supplier identity changed; save as draft first'},409);
+   const v=await env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN cost_cents IS NULL OR cost_cents<0 OR supplier_vid='' OR options='' OR cost_cents+30>?*0.621 THEN 1 ELSE 0 END) AS bad, COUNT(DISTINCT options) AS labels FROM product_variants WHERE product_id=?").bind(b.price_cents,b.id).first();
+   if(!v?.n||v.bad||v.labels!==v.n)return json({error:'Preview publication blocked: missing or ambiguous variants, unknown cost, or price below minimum margin before freight'},409);
+  }
   const fields=[b.name.trim(),b.category_id,b.price_cents,b.cost_cents,String(b.description||'').slice(0,4000),String(b.supplier||'').slice(0,200),String(b.supplier_sku||'').slice(0,200),b.active===true?1:0,image];
   if(b.id!=null){if(!Number.isSafeInteger(b.id))return json({error:'Invalid ID'},400);await env.DB.prepare('UPDATE products SET name=?,category_id=?,price_cents=?,cost_cents=?,description=?,supplier=?,supplier_sku=?,active=?,image_url=? WHERE id=?').bind(...fields,b.id).run();}
   else await env.DB.prepare('INSERT INTO products(name,category_id,price_cents,cost_cents,description,supplier,supplier_sku,active,image_url) VALUES (?,?,?,?,?,?,?,?,?)').bind(...fields).run();
