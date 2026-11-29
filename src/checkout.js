@@ -35,7 +35,12 @@ export async function checkoutPreflight(request,env,url){
  }
  const gate=await checkoutSafety(env,v);
  const shipping_status=gate instanceof Response?'unavailable':'review_required';
- return json({mode:'test',shipping_status,items:v.lines.map(({supplier,supplier_vid,...line})=>line),subtotal_cents:v.total,currency:'USD',checkout_enabled:false,reason:shipping_status==='unavailable'?'Shipping is currently unavailable for this selection and destination.':'Preliminary shipping checks passed; final confirmation required.'});
+ const now=Math.floor(Date.now()/1000),expires_at=now+900,checkout_id=crypto.randomUUID();
+ await env.DB.batch([
+  env.DB.prepare('DELETE FROM test_checkout_intents WHERE expires_at<=?').bind(now),
+  env.DB.prepare('INSERT INTO test_checkout_intents(id,destination_zip,cart_json,subtotal_cents,shipping_status,created_at,expires_at) VALUES (?,?,?,?,?,?,?)').bind(checkout_id,v.zip,JSON.stringify(v.lines),v.total,shipping_status,now,expires_at)
+ ]);
+ return json({mode:'test',checkout_id,expires_at,shipping_status,items:v.lines.map(({supplier,supplier_vid,...line})=>line),subtotal_cents:v.total,currency:'USD',checkout_enabled:false,reason:shipping_status==='unavailable'?'Shipping is currently unavailable for this selection and destination.':'Preliminary shipping checks passed; final confirmation required.'});
 }
 export async function adminTestCheckout(request,env,url){
  const v=await validateCart(request,env,url);if(v instanceof Response)return v;
