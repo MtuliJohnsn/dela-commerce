@@ -1,3 +1,4 @@
+import {syncTestShipping} from './shipping.js';
 export async function reconcilePending(env){
  const key=String(env.STRIPE_SECRET_KEY||'').trim();
  if(!key.startsWith('sk_test_'))throw Error('Test Stripe key required');
@@ -17,5 +18,6 @@ export async function reconcilePending(env){
   }catch{summary.errors++;}
  }
  console.log('Stripe test reconciliation',JSON.stringify(summary));
+ await syncTestShipping(env);
  return summary;
 }
