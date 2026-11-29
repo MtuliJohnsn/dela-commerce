@@ -44,7 +44,7 @@ export async function adminTestCheckout(request,env,url){
 
 async function checkoutSafety(env,v){
  if(!/^\d{5}$/.test(v.zip))return json({error:'Enter a valid US destination ZIP in the product editor'},400);
- if(v.lines.length!==1||v.lines[0].quantity!==1)return json({error:'Multi-unit shipping not yet supported'},409);
+ if(v.lines.length!==1)return json({error:'Mixed-product shipping not yet supported'},409);
  const l=v.lines[0];
  if(l.supplier!=='CJdropshipping')return json({error:'Supplier checkout unsupported'},409);
  try{
@@ -53,9 +53,9 @@ async function checkoutSafety(env,v){
   const variants=await cjVariants(env,p.supplier_sku);
   const variant=variants.find(x=>x.vid===l.supplier_vid);
   if(!variant||!Number.isSafeInteger(variant.cost_cents)||variant.cost_cents<0)return json({error:'Current supplier cost unavailable'},409);
-  const q=await cjQuote(env,l.supplier_vid,v.zip);
+  const q=await cjQuote(env,l.supplier_vid,v.zip,l.quantity);
   if(!q.origin||!q.shipping.length)return json({error:'Inventory or shipping unavailable'},409);
-  const net=v.total-variant.cost_cents-q.shipping[0].cents-Math.ceil(v.total*0.079)-30;
+  const net=v.total-variant.cost_cents*l.quantity-q.shipping[0].cents-Math.ceil(v.total*0.079)-30;
   if(net/v.total<0.30)return json({error:'Checkout blocked: estimated margin '+(net/v.total*100).toFixed(1)+'% is below 30% target'},409);
   if(q.factoryOnly)return json({error:'Checkout held: factory-only inventory requires confirmation'},409);
   return true;
