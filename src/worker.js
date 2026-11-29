@@ -1,7 +1,9 @@
+import {reconcilePending} from './reconcile.js';
 import {stripeWebhook} from './stripe-webhook.js';
 import {admin} from './admin.js';
 import {checkoutPreflight} from './checkout.js';
 export default {
+ async scheduled(controller,env,ctx){ctx.waitUntil(reconcilePending(env));},
  async fetch(request, env) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
