@@ -1,3 +1,4 @@
+import {syncFulfillment} from './fulfillment.js';
 import {syncTestShipping} from './shipping.js';
 export async function reconcilePending(env){
  const key=String(env.STRIPE_SECRET_KEY||'').trim();
@@ -19,5 +20,6 @@ export async function reconcilePending(env){
  }
  console.log('Stripe test reconciliation',JSON.stringify(summary));
  await syncTestShipping(env);
+ await syncFulfillment(env);
  return summary;
 }
