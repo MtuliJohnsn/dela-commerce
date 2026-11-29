@@ -23,7 +23,19 @@ async function validateCart(request,env,url){
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 export async function checkoutPreflight(request,env,url){
  const v=await validateCart(request,env,url);if(v instanceof Response)return v;
- return json({mode:'test',items:v.lines.map(({supplier,supplier_vid,...line})=>line),subtotal_cents:v.total,currency:'USD',checkout_enabled:false,reason:'Shipping, inventory and payment verification pending'});
+ if(!/^\d{5}$/.test(v.zip))return json({error:'Enter a valid US ZIP code'},400);
+ if(v.lines.length!==1)return json({error:'Preview supports one product option at a time'},409);
+ // Shared D1 budget across isolates; protect supplier API quota.
+ const bucket=Math.floor(Date.now()/300000);
+ const ip=request.headers.get('CF-Connecting-IP')||'unknown';
+ for(const k of ['store-quote:ip:'+ip,'store-quote:global']){
+  const limit=k.endsWith(':global')?6:2;
+  const row=await env.DB.prepare('INSERT INTO admin_attempts(k,attempts,bucket) VALUES (?,1,?) ON CONFLICT(k) DO UPDATE SET attempts=CASE WHEN bucket=excluded.bucket THEN attempts+1 ELSE 1 END,bucket=excluded.bucket RETURNING attempts').bind(k,bucket).first();
+  if(!row||row.attempts>limit)return json({error:'Shipping preview busy. Try again in a few minutes.'},429);
+ }
+ const gate=await checkoutSafety(env,v);
+ const shipping_status=gate instanceof Response?'unavailable':'review_required';
+ return json({mode:'test',shipping_status,items:v.lines.map(({supplier,supplier_vid,...line})=>line),subtotal_cents:v.total,currency:'USD',checkout_enabled:false,reason:shipping_status==='unavailable'?'Shipping is currently unavailable for this selection and destination.':'Preliminary shipping checks passed; final confirmation required.'});
 }
 export async function adminTestCheckout(request,env,url){
  const v=await validateCart(request,env,url);if(v instanceof Response)return v;
