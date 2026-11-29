@@ -1,3 +1,4 @@
+import {syncFulfillment} from './fulfillment.js';
 import {syncTestShipping} from './shipping.js';
 import {adminTestCheckout} from './checkout.js';
 import {supplierList,supplierAdapter} from './suppliers.js';
@@ -49,6 +50,11 @@ export async function admin(req,env,url){
  return json({status:current.status,stripe_payment_status:s.payment_status,stripe_session_status:s.status});
  }
  if(url.pathname==='/api/admin/stripe/sync-shipping'&&req.method==='POST')return json(await syncTestShipping(env));
+ if(url.pathname==='/api/admin/fulfillment/sync'&&req.method==='POST')return json(await syncFulfillment(env));
+ if(url.pathname==='/api/admin/fulfillment'&&req.method==='GET'){
+ const r=await env.DB.prepare('SELECT q.order_id,q.status,q.reason,o.subtotal_cents FROM test_fulfillment_queue q JOIN test_checkout_orders o ON o.id=q.order_id WHERE o.status=\'paid\' ORDER BY q.created_at DESC,q.order_id LIMIT 50').all();
+ return json({orders:r.results});
+ }
  if(url.pathname==='/api/admin/test-orders'&&req.method==='GET'){
  const [counts,orders,items]=await env.DB.batch([
  env.DB.prepare("SELECT status,COUNT(*) AS n FROM test_checkout_orders GROUP BY status"),
