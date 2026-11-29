@@ -6,3 +6,22 @@ function update(){cartRevision++;$('cartStatus').textContent='';$('validateCart'
 $('shippingForm').oninput=()=>{cartRevision++;$('cartStatus').textContent='';};
 $('shippingForm').onsubmit=async(event)=>{event.preventDefault();if(!$('shippingForm').reportValidity())return;const button=$('validateCart'),out=$('cartStatus'),revision=cartRevision;button.disabled=true;out.textContent='Validating cart…';try{const items=Object.entries(cart).map(([key,quantity])=>{const [id,option]=JSON.parse(key);return {id,option,quantity};});const r=await fetch('/api/checkout/preflight',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,zip:$('shippingForm').elements.zip.value})});const j=await r.json();if(revision!==cartRevision)return;if(!r.ok)throw Error(j.error||'Cart validation failed');out.textContent='Address fields completed. Server-verified subtotal: '+money(j.subtotal_cents)+'. '+j.reason+' Payments disabled.';}catch(e){if(revision===cartRevision)out.textContent=e.message;}finally{button.disabled=!Object.keys(cart).length;}};
 $('search').oninput=render;$('category').onchange=render;$('cartButton').onclick=()=>$('cart').showModal();$('close').onclick=()=>$('cart').close();$('cart').addEventListener('close',()=>{$('shippingForm').reset();cartRevision++;$('cartStatus').textContent='';});async function init(){try{const [pr,cr]=await Promise.all([fetch('/api/products'),fetch('/api/categories')]);if(!pr.ok||!cr.ok)throw Error('Catalog unavailable');const [p,c]=await Promise.all([pr.json(),cr.json()]);catalog=p.products.map(x=>({...x,variants:Array.isArray(x.variants)?x.variants:[],price:x.price_cents}));for(const cat of c.categories)$('category').add(new Option(cat.name,cat.name));try{const saved=JSON.parse(localStorage.getItem('dela-variant-cart-v1')||'{}');for(const p of catalog)for(const option of p.variants||[]){const key=JSON.stringify([p.id,option]);if(Number.isInteger(saved[key])&&saved[key]>0)cart[key]=Math.min(10,saved[key]);}}catch{}render();update();if(!catalog.length)$('products').textContent='New products coming soon.';}catch{$('products').textContent='Catalog temporarily unavailable. Please refresh to try again.';}}init();
+
+const addressForm=$('shippingForm'),street=addressForm.elements.line1;
+let addressTimer,addressRevision=0,addressController;
+function clearSuggestions(){clearTimeout(addressTimer);addressRevision++;addressController?.abort();$('addressSuggestions').replaceChildren();$('addressStatus').textContent='';}
+function scheduleAddress(){
+ clearSuggestions();const query=street.value.trim(),rev=addressRevision;
+ if(!$('addressOptIn').checked||query.length<5)return;
+ addressTimer=setTimeout(async()=>{
+  addressController=new AbortController();
+  try{
+   const r=await fetch('/api/address/suggest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query}),signal:addressController.signal});
+   const j=await r.json();if(rev!==addressRevision)return;
+   if(!r.ok)throw Error('Suggestions unavailable; enter manually.');
+   for(const a of j.suggestions||[]){const b=document.createElement('button');b.type='button';b.textContent=a.label;b.style.cssText='display:block;width:100%;margin:4px 0;text-align:left';b.onclick=()=>{clearSuggestions();street.value=a.line1;addressForm.elements.city.value=a.city;addressForm.elements.state.value=a.state;addressForm.elements.zip.value=a.zip;cartRevision++;$('cartStatus').textContent='';$('addressStatus').textContent='Address selected. Review details before continuing.';};$('addressSuggestions').append(b);}
+   if(!j.suggestions?.length)$('addressStatus').textContent='No complete address found; continue typing or enter manually.';
+  }catch(e){if(rev===addressRevision)$('addressStatus').textContent='Suggestions unavailable; enter manually.';}
+ },650);
+}
+street.addEventListener('input',scheduleAddress);$('addressOptIn').addEventListener('change',scheduleAddress);$('cart').addEventListener('close',clearSuggestions);
