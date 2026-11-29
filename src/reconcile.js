@@ -1,6 +1,7 @@
 import {syncFulfillment} from './fulfillment.js';
 import {syncTestShipping} from './shipping.js';
 export async function reconcilePending(env){
+ await env.DB.prepare('DELETE FROM test_checkout_intents WHERE expires_at<=?').bind(Math.floor(Date.now()/1000)).run();
  const key=String(env.STRIPE_SECRET_KEY||'').trim();
  if(!key.startsWith('sk_test_'))throw Error('Test Stripe key required');
  const {results}=await env.DB.prepare("SELECT id,stripe_session_id,subtotal_cents FROM test_checkout_orders WHERE status='session_created' AND stripe_session_id LIKE 'cs_test_%' ORDER BY created_at,id LIMIT 10").all();
