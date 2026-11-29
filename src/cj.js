@@ -20,12 +20,13 @@ async function pacedFetch(url,options){
  return task;
 }
 const quoteCache=new Map(), quotePending=new Map();
-export async function cjQuote(env,vid,zip){
- const key=JSON.stringify([vid,zip]), now=Date.now();
+export async function cjQuote(env,vid,zip,quantity=1){
+ if(!Number.isSafeInteger(quantity)||quantity<1||quantity>10)throw Error('Invalid quote quantity');
+ const key=JSON.stringify([vid,zip,quantity]), now=Date.now();
  const cached=quoteCache.get(key);
  if(cached&&cached.until>now)return {...cached.value,cached:true,quotedAt:cached.at};
  if(quotePending.has(key))return quotePending.get(key);
- const task=liveQuote(env,vid,zip).then(value=>{
+ const task=liveQuote(env,vid,zip,quantity).then(value=>{
   const at=Date.now();
   if(quoteCache.size>=100)quoteCache.delete(quoteCache.keys().next().value);
   quoteCache.set(key,{value,at,until:at+300000});
@@ -67,15 +68,15 @@ async function cjRead(env,path,body){
  if(!Array.isArray(j.data))throw Error('CJ '+stage+' unexpected data format');
  return j.data;
 }
-async function liveQuote(env,vid,zip){
+async function liveQuote(env,vid,zip,quantity){
  const stock=await cjRead(env,'/product/stock/queryByVid?vid='+encodeURIComponent(vid));
  const qty=x=>x!==null&&x!==undefined&&x!==''&&Number.isSafeInteger(Number(x))&&Number(x)>=0?Number(x):null;
  const warehouses=stock.filter(w=>w&&typeof w==='object').map(w=>({country:String(w.countryCode||'').trim().toUpperCase(),name:String(w.areaEn||''),stock:qty(w.cjInventoryNum),factory:qty(w.factoryInventoryNum),total:qty(w.totalInventoryNum)}));
- const eligible=warehouses.filter(w=>/^[A-Z]{2}$/.test(w.country)&&w.stock>0);
- const factory=warehouses.filter(w=>w.country==='CN'&&w.factory>0);
+ const eligible=warehouses.filter(w=>/^[A-Z]{2}$/.test(w.country)&&w.stock>=quantity);
+ const factory=warehouses.filter(w=>w.country==='CN'&&w.factory>=quantity);
  const origin=eligible.find(w=>w.country==='US')||eligible[0]||factory[0];
- const factoryOnly=!!origin&&!(origin.stock>0);
+ const factoryOnly=!!origin&&!(origin.stock>=quantity);
  if(!origin)return {warehouses,origin:null,shipping:[]};
- const raw=await cjRead(env,'/logistic/freightCalculate',{startCountryCode:origin.country,endCountryCode:'US',zip,products:[{vid,quantity:1}]});
+ const raw=await cjRead(env,'/logistic/freightCalculate',{startCountryCode:origin.country,endCountryCode:'US',zip,products:[{vid,quantity}]});
  return {warehouses,origin:origin.country,factoryOnly,shipping:raw.filter(x=>x&&typeof x==='object'&&x.logisticPrice!=null&&x.logisticPrice!==''&&Number.isFinite(Number(x.logisticPrice))&&Number(x.logisticPrice)>=0).map(x=>({name:String(x.logisticName||''),days:String(x.logisticAging||''),cents:Math.round(Number(x.logisticPrice)*100)})).sort((a,b)=>a.cents-b.cents)};
 }
