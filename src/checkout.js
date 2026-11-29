@@ -1,3 +1,4 @@
+import {cjQuote,cjVariants} from './cj.js';
 // Test checkout preflight only. No payment sessions or supplier purchases.
 async function validateCart(request,env,url){
  const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -16,7 +17,7 @@ async function validateCart(request,env,url){
   total+=p.price_cents*item.quantity;if(!Number.isSafeInteger(total)||total>1000000)return json({error:'Cart exceeds test limit'},400);
   lines.push({supplier:p.supplier,supplier_vid:p.supplier_vid,id:p.id,name:p.name,option:p.options,quantity:item.quantity,unit_price_cents:p.price_cents});
  }
- return {lines,total};
+ return {lines,total,zip:typeof b.zip==='string'?b.zip:''};
 }
 
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -27,6 +28,10 @@ export async function checkoutPreflight(request,env,url){
 export async function adminTestCheckout(request,env,url){
  const v=await validateCart(request,env,url);if(v instanceof Response)return v;
  if(v.lines.some(l=>!l.supplier||!l.supplier_vid))return json({error:'Supplier variant identity missing'},409);
+ const gate=await checkoutSafety(env,v);
+ if(gate instanceof Response)return gate;
+ // No Stripe session until the quoted destination can be bound to the payment.
+ return json({error:'Margin check passed; checkout held until shipping compatibility and destination binding are implemented'},409);
  const id=crypto.randomUUID();
  await env.DB.batch([env.DB.prepare("INSERT INTO test_checkout_orders(id,subtotal_cents) VALUES (?,?)").bind(id,v.total),...v.lines.map(l=>env.DB.prepare("INSERT INTO test_checkout_items(order_id,product_id,product_name,supplier,supplier_vid,option_label,quantity,unit_price_cents) VALUES (?,?,?,?,?,?,?,?)").bind(id,l.id,l.name,l.supplier,l.supplier_vid,l.option,l.quantity,l.unit_price_cents))]);
  const form=new URLSearchParams({mode:'payment',success_url:url.origin+'/admin/?test_checkout=returned',cancel_url:url.origin+'/admin/?test_checkout=cancelled',client_reference_id:id,'metadata[test_order_id]':id,'shipping_address_collection[allowed_countries][0]':'US','payment_method_types[0]':'card'});
@@ -35,4 +40,24 @@ export async function adminTestCheckout(request,env,url){
  if(session.livemode!==false||typeof session.id!=='string'||!session.id.startsWith('cs_test_')||typeof session.url!=='string'||!session.url.startsWith('https://checkout.stripe.com/'))return json({error:'Unexpected Stripe test session response'},502);
  await env.DB.prepare("UPDATE test_checkout_orders SET stripe_session_id=?,status='session_created' WHERE id=?").bind(session.id,id).run();
  return json({url:session.url,order_id:id,mode:'test'});
+}
+
+async function checkoutSafety(env,v){
+ if(!/^\d{5}$/.test(v.zip))return json({error:'Enter a valid US destination ZIP in the product editor'},400);
+ if(v.lines.length!==1||v.lines[0].quantity!==1)return json({error:'Multi-unit shipping not yet supported'},409);
+ const l=v.lines[0];
+ if(l.supplier!=='CJdropshipping')return json({error:'Supplier checkout unsupported'},409);
+ try{
+  const p=await env.DB.prepare('SELECT supplier_sku FROM products WHERE id=? AND active=1').bind(l.id).first();
+  if(!p?.supplier_sku)return json({error:'Supplier reference missing'},409);
+  const variants=await cjVariants(env,p.supplier_sku);
+  const variant=variants.find(x=>x.vid===l.supplier_vid);
+  if(!variant||!Number.isSafeInteger(variant.cost_cents)||variant.cost_cents<0)return json({error:'Current supplier cost unavailable'},409);
+  const q=await cjQuote(env,l.supplier_vid,v.zip);
+  if(!q.origin||!q.shipping.length)return json({error:'Inventory or shipping unavailable'},409);
+  const net=v.total-variant.cost_cents-q.shipping[0].cents-Math.ceil(v.total*0.079)-30;
+  if(net/v.total<0.30)return json({error:'Checkout blocked: estimated margin '+(net/v.total*100).toFixed(1)+'% is below 30% target'},409);
+  if(q.factoryOnly)return json({error:'Checkout held: factory-only inventory requires confirmation'},409);
+  return true;
+ }catch{return json({error:'Supplier verification unavailable; checkout blocked'},503);}
 }
