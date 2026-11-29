@@ -15,5 +15,10 @@
       "database_id": "0473f086-3b01-4499-9f34-f4394c6e56f2"
     }
   ],
-  "main": "src/worker.js"
+  "main": "src/worker.js",
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  }
 }
