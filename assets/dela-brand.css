@@ -1,0 +1,30 @@
+.dela-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .85rem;
+  color: rgb(var(--color-foreground));
+  vertical-align: middle;
+}
+
+.dela-brand img {
+  display: block;
+  width: 3.4rem;
+  height: 3.4rem;
+}
+
+.dela-brand__name {
+  font: 400 2.75rem/1 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.055em;
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .dela-brand img,
+  .header__icon .svg-wrapper {
+    transition: transform 180ms ease;
+  }
+
+  .header__heading-link:hover .dela-brand img,
+  .header__icon:hover .svg-wrapper {
+    transform: translateY(-2px);
+  }
+}

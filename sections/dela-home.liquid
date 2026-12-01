@@ -1,5 +1,15 @@
 {{ 'dela-home.css' | asset_url | stylesheet_tag }}
 
+{%- liquid
+  assign shop_collection = collections['all']
+  assign shop_count = shop_collection.products_count | default: 0
+  assign shop_url = routes.all_products_collection_url
+
+  if shop_count > 0
+    assign shop_url = '#dela-shop-' | append: section.id
+  endif
+-%}
+
 <section class="dela-home">
   <div class="dela-hero">
     <div class="dela-hero__copy">
@@ -7,8 +17,11 @@
       {%- if section.settings.description != blank -%}
         <p>{{ section.settings.description | escape }}</p>
       {%- endif -%}
-      {%- if section.blocks.size > 0 and section.settings.button_label != blank -%}
-        <a class="dela-hero__button" href="#dela-collections">{{ section.settings.button_label | escape }} <span aria-hidden="true">↓</span></a>
+      {%- if section.settings.button_label != blank -%}
+        <a class="dela-hero__button" href="{{ shop_url }}">
+          {{ section.settings.button_label | escape }}
+          <span aria-hidden="true">↗</span>
+        </a>
       {%- endif -%}
     </div>
     <div class="dela-hero__media">
@@ -16,44 +29,77 @@
         {{
           section.settings.image
           | image_url: width: 1600
-          | image_tag: widths: '480, 720, 1000, 1300, 1600', sizes: '(min-width: 850px) 55vw, 100vw', loading: 'eager', fetchpriority: 'high'
+          | image_tag: widths: '480, 720, 1000, 1300, 1600', sizes: '(min-width: 990px) 54vw, (min-width: 750px) 50vw, 100vw', loading: 'eager', fetchpriority: 'high'
         }}
       {%- else -%}
-        <img src="{{ 'dela-hero.jpg' | asset_url }}" alt="" width="1536" height="1024" fetchpriority="high">
+        <img src="{{ 'dela-hero.jpg' | asset_url }}" alt="" width="1536" height="1024" loading="eager" fetchpriority="high">
       {%- endif -%}
     </div>
   </div>
 
-  {%- if section.blocks.size > 0 -%}
-    <div class="dela-collections">
-      <h2 id="dela-collections" tabindex="-1">Collections</h2>
-      <ul class="dela-collections__grid" role="list">
-        {%- for block in section.blocks -%}
-          {%- liquid
-            assign featured_collection = block.settings.collection
-            if featured_collection == blank
-              assign collection_handle = block.settings.title | handleize
-              assign featured_collection = collections[collection_handle]
-            endif
-          -%}
-          <li class="dela-collection dela-collection--{{ block.settings.color }}" {{ block.shopify_attributes }}>
-            {%- if featured_collection != blank and featured_collection.products_count > 0 -%}
-              <a class="dela-collection__body" href="{{ featured_collection.url }}">
-                <h3>{{ block.settings.title | escape }} <span aria-hidden="true">↗</span></h3>
-                {%- if block.settings.description != blank -%}
-                  <p>{{ block.settings.description | escape }}</p>
+  {%- if shop_count > 0 -%}
+    <div class="dela-shop" aria-labelledby="dela-shop-{{ section.id }}">
+      <div class="dela-shop__heading">
+        <h2 id="dela-shop-{{ section.id }}">In the shop</h2>
+        <a href="{{ routes.all_products_collection_url }}">View all <span aria-hidden="true">↗</span></a>
+      </div>
+
+      <ul class="dela-shop__grid{% if shop_count == 1 %} dela-shop__grid--single{% endif %}" role="list">
+        {%- for product in shop_collection.products limit: 3 -%}
+          <li class="dela-product">
+            <a class="dela-product__link" href="{{ product.url }}">
+              {%- if product.featured_image != blank -%}
+                <div class="dela-product__media">
+                  {{
+                    product.featured_image
+                    | image_url: width: 1000
+                    | image_tag: widths: '260, 380, 520, 720, 1000', sizes: '(min-width: 990px) 34vw, (min-width: 550px) 45vw, 90vw', alt: '', loading: 'lazy'
+                  }}
+                </div>
+              {%- endif -%}
+              <div class="dela-product__copy">
+                <h3>{{ product.title | escape }}</h3>
+                {%- if shop_count == 1 and product.description != blank -%}
+                  <p>{{ product.description | strip_html | truncatewords: 20 | escape }}</p>
                 {%- endif -%}
-              </a>
-            {%- else -%}
-              <div class="dela-collection__body">
-                <h3>{{ block.settings.title | escape }}</h3>
-                {%- if block.settings.description != blank -%}
-                  <p>{{ block.settings.description | escape }}</p>
-                {%- endif -%}
+                {% render 'price', product: product %}
               </div>
-            {%- endif -%}
+              <span class="dela-product__arrow" aria-hidden="true">↗</span>
+            </a>
           </li>
         {%- endfor -%}
+      </ul>
+    </div>
+  {%- endif -%}
+
+  {%- capture collection_tiles -%}
+    {%- for block in section.blocks -%}
+      {%- liquid
+        assign featured_collection = block.settings.collection
+        if featured_collection == blank
+          assign collection_handle = block.settings.title | handleize
+          assign featured_collection = collections[collection_handle]
+        endif
+      -%}
+      {%- if featured_collection != blank and featured_collection.products_count > 0 -%}
+        <li class="dela-collection dela-collection--{{ block.settings.color }}" {{ block.shopify_attributes }}>
+          <a class="dela-collection__body" href="{{ featured_collection.url }}">
+            <h3>{{ block.settings.title | default: featured_collection.title | escape }} <span aria-hidden="true">↗</span></h3>
+            {%- if block.settings.description != blank -%}
+              <p>{{ block.settings.description | escape }}</p>
+            {%- endif -%}
+          </a>
+        </li>
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+
+  {%- assign collection_tiles = collection_tiles | strip -%}
+  {%- if collection_tiles != blank -%}
+    <div class="dela-collections">
+      <h2>Collections</h2>
+      <ul class="dela-collections__grid" role="list">
+        {{ collection_tiles }}
       </ul>
     </div>
   {%- endif -%}
@@ -65,7 +111,7 @@
   "settings": [
     { "type": "text", "id": "heading", "label": "Headline", "default": "Good finds for every day." },
     { "type": "textarea", "id": "description", "label": "Description", "default": "Everyday picks and seasonal favorites." },
-    { "type": "text", "id": "button_label", "label": "Button", "default": "Explore collections" },
+    { "type": "text", "id": "button_label", "label": "Button", "default": "Shop now" },
     { "type": "image_picker", "id": "image", "label": "Hero image" }
   ],
   "blocks": [
