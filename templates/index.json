@@ -1,0 +1,71 @@
+{
+  "sections": {
+    "dela_home": {
+      "type": "dela-home",
+      "blocks": {
+        "winter": {
+          "type": "collection",
+          "settings": {
+            "title": "Winter Accessories",
+            "description": "Gloves and knit layers for cold days.",
+            "color": "sage"
+          }
+        },
+        "travel": {
+          "type": "collection",
+          "settings": {
+            "title": "Travel & Tech",
+            "description": "Keep essentials together at home or on the move.",
+            "color": "sand"
+          }
+        },
+        "work": {
+          "type": "collection",
+          "settings": {
+            "title": "Workwear",
+            "description": "Scrubs for everyday shifts.",
+            "color": "lavender"
+          }
+        }
+      },
+      "block_order": [
+        "winter",
+        "travel",
+        "work"
+      ],
+      "settings": {}
+    },
+    "featured_collection": {
+      "type": "featured-collection",
+      "settings": {
+        "title": "Explore the shop",
+        "heading_size": "h2",
+        "description": "",
+        "show_description": false,
+        "description_style": "body",
+        "collection": "all",
+        "products_to_show": 6,
+        "columns_desktop": 3,
+        "color_scheme": "scheme-1",
+        "full_width": false,
+        "show_view_all": true,
+        "view_all_style": "solid",
+        "enable_desktop_slider": false,
+        "swipe_on_mobile": false,
+        "image_ratio": "square",
+        "image_shape": "default",
+        "show_secondary_image": true,
+        "show_vendor": false,
+        "show_rating": false,
+        "quick_add": "none",
+        "columns_mobile": "2",
+        "padding_top": 44,
+        "padding_bottom": 36
+      }
+    }
+  },
+  "order": [
+    "dela_home",
+    "featured_collection"
+  ]
+}
