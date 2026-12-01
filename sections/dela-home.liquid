@@ -5,7 +5,9 @@
     <div class="dela-hero__copy">
       <h1>{{ section.settings.heading | escape }}</h1>
       <p>{{ section.settings.description | escape }}</p>
-      <a class="dela-hero__button" href="{{ routes.all_products_collection_url }}">{{ section.settings.button_label | escape }}</a>
+      {%- if section.blocks.size > 0 and section.settings.button_label != blank -%}
+        <a class="dela-hero__button" href="#Dela-collections-{{ section.id }}">{{ section.settings.button_label | escape }}</a>
+      {%- endif -%}
     </div>
     <div class="dela-hero__media">
       {%- if section.settings.image != blank -%}
@@ -22,7 +24,7 @@
 
   {%- if section.blocks.size > 0 -%}
     <div class="dela-collections">
-      <h2>Shop by collection</h2>
+      <h2 id="Dela-collections-{{ section.id }}" tabindex="-1">Shop by collection</h2>
       <ul class="dela-collections__grid" role="list">
         {%- for block in section.blocks -%}
           {%- liquid
@@ -57,7 +59,7 @@
   "settings": [
     { "type": "text", "id": "heading", "label": "Headline", "default": "Useful finds for everyday life." },
     { "type": "textarea", "id": "description", "label": "Description", "default": "Winter layers, travel organizers and workwear for wherever the day takes you." },
-    { "type": "text", "id": "button_label", "label": "Button", "default": "Shop all products" },
+    { "type": "text", "id": "button_label", "label": "Button", "default": "Explore collections" },
     { "type": "image_picker", "id": "image", "label": "Hero image" }
   ],
   "blocks": [
