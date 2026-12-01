@@ -2,11 +2,12 @@
   --dela-ink: #1d3028;
   --dela-cream: #fbf7ec;
   --dela-gold: #edc087;
+  --dela-ease: cubic-bezier(0.2, 0.65, 0.3, 1);
 
   color: var(--dela-ink);
   margin: 0 auto;
   max-width: 151rem;
-  padding: clamp(1.4rem, 3vw, 3.5rem) clamp(1.6rem, 5vw, 7rem) clamp(4rem, 6vw, 8rem);
+  padding: clamp(1.4rem, 3vw, 3.2rem) clamp(1.6rem, 5vw, 7rem) clamp(2.8rem, 4vw, 5.2rem);
 }
 
 .dela-hero {
@@ -15,12 +16,13 @@
   border-radius: clamp(1.2rem, 2vw, 2.4rem);
   background: var(--dela-ink);
   color: var(--dela-cream);
+  box-shadow: 0 1.2rem 3.6rem #1d302812;
 }
 
 .dela-hero__copy {
   align-self: center;
   min-width: 0;
-  padding: clamp(2.6rem, 5.2vw, 7.2rem);
+  padding: clamp(2.4rem, 5vw, 6.4rem);
 }
 
 .dela-hero__copy h1,
@@ -31,7 +33,7 @@
 }
 
 .dela-hero__copy h1 {
-  max-width: 13ch;
+  max-width: 15ch;
   margin: 0;
   font-size: clamp(3.9rem, 6.1vw, 9.2rem);
   line-height: 0.99;
@@ -41,7 +43,7 @@
 
 .dela-hero__copy p {
   max-width: 35rem;
-  margin: 1.9rem 0 2.6rem;
+  margin: 1.25rem 0 2rem;
   color: #e1dfcc;
   font-size: clamp(1.55rem, 1.6vw, 2rem);
   line-height: 1.55;
@@ -61,11 +63,6 @@
   font-weight: 700;
   line-height: 1.3;
   text-decoration: none;
-  transition: background-color 150ms ease;
-}
-
-.dela-hero__button:hover {
-  background: #ffe0ac;
 }
 
 .dela-hero__button:focus-visible {
@@ -76,7 +73,8 @@
 .dela-hero__media {
   position: relative;
   min-width: 0;
-  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
   background: #9b602d;
 }
 
@@ -90,11 +88,11 @@
 }
 
 .dela-collections {
-  padding-top: clamp(3.1rem, 5vw, 6rem);
+  padding-top: clamp(2.5rem, 4vw, 4.4rem);
 }
 
 .dela-collections h2 {
-  margin: 0 0 1.7rem;
+  margin: 0 0 1.2rem;
   scroll-margin-top: 7rem;
   font-size: clamp(2.9rem, 4vw, 4.9rem);
   line-height: 1.1;
@@ -143,7 +141,7 @@ a.dela-collection__body:hover h3 {
   display: flex;
   justify-content: space-between;
   gap: 1.2rem;
-  margin: 0 0 0.35rem;
+  margin: 0;
   color: inherit;
   font-size: clamp(1.75rem, 2vw, 2.3rem);
   font-weight: 700;
@@ -151,7 +149,7 @@ a.dela-collection__body:hover h3 {
 }
 
 .dela-collection p {
-  margin: 0;
+  margin: 0.35rem 0 0;
   color: #435047;
   line-height: 1.5;
 }
@@ -162,13 +160,79 @@ a.dela-collection__body:hover h3 {
   }
 
   .dela-hero__media {
-    min-height: clamp(38rem, 38vw, 57rem);
+    min-height: clamp(35rem, 35vw, 51rem);
     aspect-ratio: auto;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (hover: hover) {
+  .dela-hero__button:hover {
+    background: #ffe0ac;
+  }
+
+  a.dela-collection__body:hover {
+    box-shadow: inset 0 0 0 1px #1d302840;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
   .dela-hero__button {
-    transition: none;
+    transition: background-color 180ms ease, transform 180ms var(--dela-ease);
+  }
+
+  .dela-hero__copy > * {
+    animation: dela-content-in 440ms var(--dela-ease) backwards;
+  }
+
+  .dela-hero__copy > p {
+    animation-delay: 55ms;
+  }
+
+  .dela-hero__copy > .dela-hero__button {
+    animation-delay: 100ms;
+  }
+
+  .dela-hero__media img {
+    animation: dela-image-in 650ms var(--dela-ease) backwards;
+  }
+
+  .dela-hero__button span {
+    transition: transform 180ms var(--dela-ease);
+  }
+
+  .dela-hero__button:active {
+    transform: translateY(1px);
+  }
+
+  @media (hover: hover) {
+    .dela-hero__button:hover span {
+      transform: translateY(0.25rem);
+    }
+
+    a.dela-collection__body {
+      transition: box-shadow 180ms ease;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    .dela-collection {
+      animation: dela-content-in 1ms linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 32%;
+    }
+  }
+}
+
+@keyframes dela-content-in {
+  from {
+    opacity: 0.68;
+    transform: translateY(0.7rem);
+  }
+}
+
+@keyframes dela-image-in {
+  from {
+    opacity: 0.82;
+    transform: scale(1.035);
   }
 }

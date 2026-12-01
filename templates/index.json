@@ -16,7 +16,7 @@
           "type": "collection",
           "settings": {
             "title": "New Arrivals",
-            "description": "See what’s new at Dela.",
+            "description": "",
             "collection": "",
             "color": "sage"
           }
@@ -25,7 +25,7 @@
           "type": "collection",
           "settings": {
             "title": "Everyday Essentials",
-            "description": "Practical picks for day-to-day life.",
+            "description": "",
             "collection": "",
             "color": "sand"
           }
@@ -34,7 +34,7 @@
           "type": "collection",
           "settings": {
             "title": "Seasonal Finds",
-            "description": "Find something for the season.",
+            "description": "",
             "collection": "",
             "color": "lavender"
           }
@@ -46,8 +46,8 @@
         "seasonal"
       ],
       "settings": {
-        "heading": "Good finds for everyday life.",
-        "description": "Discover practical favorites, fresh arrivals, and picks for the season.",
+        "heading": "Good finds for every day.",
+        "description": "Everyday picks and seasonal favorites.",
         "button_label": "Explore collections"
       }
     },
