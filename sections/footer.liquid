@@ -300,16 +300,32 @@
     <div class="footer__content-bottom-wrapper page-width{% if section.settings.enable_country_selector == false and section.settings.enable_language_selector == false %} footer__content-bottom-wrapper--center{% endif %}">
       <div class="footer__copyright caption">
         <small class="copyright__content"
-          >&copy; {{ 'now' | date: '%Y' }}, {{ shop.name | link_to: routes.root_url -}}
+          >&copy; {{ 'now' | date: '%Y' }} {{ shop.name | link_to: routes.root_url -}}
         </small>
-        <small class="copyright__content">{{ powered_by_link }}</small>
         {%- if section.settings.show_policy -%}
+          {%- assign policy_language = request.locale.iso_code | split: '-' | first -%}
           <ul class="policies list-unstyled">
             {%- for policy in shop.policies -%}
               {%- if policy != blank -%}
+                {%- liquid
+                  assign policy_label = policy.title
+                  if policy_language == 'en'
+                    assign policy_handle = policy.url | split: '/' | last
+                    case policy_handle
+                      when 'privacy-policy'
+                        assign policy_label = 'Privacy'
+                      when 'refund-policy'
+                        assign policy_label = 'Returns'
+                      when 'shipping-policy'
+                        assign policy_label = 'Shipping'
+                      when 'terms-of-service'
+                        assign policy_label = 'Terms'
+                    endcase
+                  endif
+                -%}
                 <li>
                   <small class="copyright__content"
-                    ><a href="{{ policy.url }}">{{ policy.title | escape }}</a></small
+                    ><a href="{{ policy.url }}">{{ policy_label | escape }}</a></small
                   >
                 </li>
               {%- endif -%}
