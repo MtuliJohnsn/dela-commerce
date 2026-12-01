@@ -12,42 +12,42 @@
     "dela_home": {
       "type": "dela-home",
       "blocks": {
-        "winter": {
+        "arrivals": {
           "type": "collection",
           "settings": {
-            "title": "Winter Accessories",
-            "description": "Gloves and knit layers for cold days.",
+            "title": "New Arrivals",
+            "description": "See what’s new at Dela.",
             "collection": "",
             "color": "sage"
           }
         },
-        "travel": {
+        "essentials": {
           "type": "collection",
           "settings": {
-            "title": "Travel & Tech",
-            "description": "Keep essentials together at home or on the move.",
+            "title": "Everyday Essentials",
+            "description": "Practical picks for day-to-day life.",
             "collection": "",
             "color": "sand"
           }
         },
-        "work": {
+        "seasonal": {
           "type": "collection",
           "settings": {
-            "title": "Workwear",
-            "description": "Scrubs for everyday shifts.",
+            "title": "Seasonal Finds",
+            "description": "Find something for the season.",
             "collection": "",
             "color": "lavender"
           }
         }
       },
       "block_order": [
-        "winter",
-        "travel",
-        "work"
+        "arrivals",
+        "essentials",
+        "seasonal"
       ],
       "settings": {
-        "heading": "Useful finds for everyday life.",
-        "description": "Winter layers, travel organizers and workwear for wherever the day takes you.",
+        "heading": "Good finds for everyday life.",
+        "description": "Discover practical favorites, fresh arrivals, and picks for the season.",
         "button_label": "Explore collections"
       }
     },
@@ -55,8 +55,8 @@
       "type": "featured-collection",
       "disabled": true,
       "settings": {
-        "collection": "all",
-        "products_to_show": 6,
+        "collection": "",
+        "products_to_show": 3,
         "title": "Explore the shop",
         "heading_size": "h2",
         "description": "",

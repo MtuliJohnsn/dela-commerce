@@ -6,7 +6,7 @@
       <h1>{{ section.settings.heading | escape }}</h1>
       <p>{{ section.settings.description | escape }}</p>
       {%- if section.blocks.size > 0 and section.settings.button_label != blank -%}
-        <a class="dela-hero__button" href="#Dela-collections-{{ section.id }}">{{ section.settings.button_label | escape }}</a>
+        <a class="dela-hero__button" href="#Dela-collections-{{ section.id }}">{{ section.settings.button_label | escape }} <span aria-hidden="true">↓</span></a>
       {%- endif -%}
     </div>
     <div class="dela-hero__media">
@@ -57,8 +57,8 @@
 {
   "name": "Dela homepage",
   "settings": [
-    { "type": "text", "id": "heading", "label": "Headline", "default": "Useful finds for everyday life." },
-    { "type": "textarea", "id": "description", "label": "Description", "default": "Winter layers, travel organizers and workwear for wherever the day takes you." },
+    { "type": "text", "id": "heading", "label": "Headline", "default": "Good finds for everyday life." },
+    { "type": "textarea", "id": "description", "label": "Description", "default": "Discover practical favorites, fresh arrivals, and picks for the season." },
     { "type": "text", "id": "button_label", "label": "Button", "default": "Explore collections" },
     { "type": "image_picker", "id": "image", "label": "Hero image" }
   ],
