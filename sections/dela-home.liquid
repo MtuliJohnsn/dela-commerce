@@ -20,7 +20,7 @@
       {%- if section.settings.button_label != blank -%}
         <a class="dela-hero__button" href="{{ shop_url }}">
           {{ section.settings.button_label | escape }}
-          <span aria-hidden="true">↗</span>
+          <span class="dela-arrow" aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span>
         </a>
       {%- endif -%}
     </div>
@@ -41,7 +41,7 @@
     <div class="dela-shop" aria-labelledby="dela-shop-{{ section.id }}">
       <div class="dela-shop__heading">
         <h2 id="dela-shop-{{ section.id }}">In the shop</h2>
-        <a href="{{ routes.all_products_collection_url }}">View all <span aria-hidden="true">↗</span></a>
+        <a href="{{ routes.all_products_collection_url }}">View all <span class="dela-arrow" aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></a>
       </div>
 
       <ul class="dela-shop__grid{% if shop_count == 1 %} dela-shop__grid--single{% endif %}" role="list">
@@ -64,7 +64,7 @@
                 {%- endif -%}
                 {% render 'price', product: product %}
               </div>
-              <span class="dela-product__arrow" aria-hidden="true">↗</span>
+              <span class="dela-product__arrow dela-arrow" aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span>
             </a>
           </li>
         {%- endfor -%}
@@ -84,7 +84,7 @@
       {%- if featured_collection != blank and featured_collection.products_count > 0 -%}
         <li class="dela-collection dela-collection--{{ block.settings.color }}" {{ block.shopify_attributes }}>
           <a class="dela-collection__body" href="{{ featured_collection.url }}">
-            <h3>{{ block.settings.title | default: featured_collection.title | escape }} <span aria-hidden="true">↗</span></h3>
+            <h3>{{ block.settings.title | default: featured_collection.title | escape }} <span class="dela-arrow" aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></h3>
             {%- if block.settings.description != blank -%}
               <p>{{ block.settings.description | escape }}</p>
             {%- endif -%}

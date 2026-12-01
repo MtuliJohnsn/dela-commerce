@@ -69,6 +69,19 @@
   text-decoration: none;
 }
 
+.dela-arrow {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+}
+
+.dela-arrow svg {
+  display: block;
+  width: 1.4rem;
+  height: 1.1rem;
+  transform: rotate(-40deg);
+}
+
 .dela-hero__button:focus-visible {
   outline: 2px solid var(--dela-cream);
   outline-offset: 4px;
@@ -119,8 +132,7 @@
   text-underline-offset: .3em;
 }
 
-.dela-shop__heading a span {
-  display: inline-block;
+.dela-shop__heading a .dela-arrow {
   margin-left: .2em;
 }
 
@@ -169,6 +181,8 @@
 }
 
 .dela-product__media img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
