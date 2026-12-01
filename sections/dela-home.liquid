@@ -6,7 +6,7 @@
       <h1>{{ section.settings.heading | escape }}</h1>
       <p>{{ section.settings.description | escape }}</p>
       {%- if section.blocks.size > 0 and section.settings.button_label != blank -%}
-        <a class="dela-hero__button" href="#Dela-collections-{{ section.id }}">{{ section.settings.button_label | escape }} <span aria-hidden="true">↓</span></a>
+        <a class="dela-hero__button" href="#dela-collections">{{ section.settings.button_label | escape }} <span aria-hidden="true">↓</span></a>
       {%- endif -%}
     </div>
     <div class="dela-hero__media">
@@ -24,7 +24,7 @@
 
   {%- if section.blocks.size > 0 -%}
     <div class="dela-collections">
-      <h2 id="Dela-collections-{{ section.id }}" tabindex="-1">Shop by collection</h2>
+      <h2 id="dela-collections" tabindex="-1">Shop by collection</h2>
       <ul class="dela-collections__grid" role="list">
         {%- for block in section.blocks -%}
           {%- liquid
@@ -81,6 +81,7 @@
       ]
     }
   ],
+  "limit": 1,
   "max_blocks": 6,
   "presets": [{ "name": "Dela homepage" }]
 }
