@@ -17,18 +17,27 @@
       <link rel="preconnect" href="https://fonts.shopifycdn.com" crossorigin>
     {%- endunless -%}
 
+    {%- liquid
+      assign storefront_title = page_title
+      assign storefront_description = page_description
+      if request.page_type == 'index'
+        assign storefront_title = 'Dela | Everyday Finds for Home, Travel & More'
+        assign storefront_description = 'Shop useful finds for home, travel, and everyday life at Dela.'
+      endif
+    -%}
+
     <title>
-      {{ page_title }}
+      {{ storefront_title | escape }}
       {%- if current_tags %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
       {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
-      {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
+      {%- unless storefront_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
     </title>
 
-    {% if page_description %}
-      <meta name="description" content="{{ page_description | escape }}">
+    {% if storefront_description %}
+      <meta name="description" content="{{ storefront_description | escape }}">
     {% endif %}
 
-    {% render 'meta-tags' %}
+    {% render 'meta-tags', page_title: storefront_title, page_description: storefront_description %}
 
     <script type="module">
       import * as StandardEvents from 'https://cdn.shopify.com/storefront/standard-events.js';
