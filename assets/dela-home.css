@@ -1,29 +1,35 @@
+#MainContent:has(.dela-home) {
+  background: linear-gradient(180deg, #f7efe0 0, #fbf8f1 37rem, #fffdf8 100%);
+}
+
 .dela-home {
-  --dela-ink: #1d3028;
-  --dela-cream: #fbf7ec;
-  --dela-gold: #edc087;
-  --dela-border: #1d302823;
+  --dela-ink: #19392e;
+  --dela-cream: #fff7e7;
+  --dela-gold: #ffcf80;
+  --dela-border: #dcd1be;
+  --dela-surface: #fffdfa;
   --dela-ease: cubic-bezier(.2, .65, .3, 1);
 
   max-width: 140rem;
   margin-inline: auto;
-  padding: clamp(1.6rem, 3vw, 3.2rem) clamp(1.6rem, 4.6vw, 5rem) clamp(3.5rem, 6vw, 7rem);
+  padding: clamp(1.4rem, 2.8vw, 3.2rem) clamp(1.45rem, 4.6vw, 5rem) clamp(3.6rem, 6vw, 7rem);
   color: var(--dela-ink);
 }
 
 .dela-hero {
   display: grid;
   overflow: hidden;
-  border-radius: clamp(1.8rem, 2vw, 2.8rem);
-  background: radial-gradient(ellipse at 4% 14%, #344d3d, var(--dela-ink) 76%);
+  border: 1px solid #23483a;
+  border-radius: clamp(2.1rem, 3vw, 3.4rem);
+  background: radial-gradient(ellipse at 3% 5%, #426a4e 0, #285140 44%, #19392e 87%);
   color: var(--dela-cream);
-  box-shadow: 0 1.2rem 3.8rem #1d30281c;
+  box-shadow: 0 1.3rem 3.8rem #203e2524;
 }
 
 .dela-hero__copy {
   align-self: center;
   min-width: 0;
-  padding: clamp(2.6rem, 5.3vw, 7.2rem);
+  padding: clamp(2.55rem, 5.05vw, 6.6rem);
 }
 
 .dela-hero__copy h1,
@@ -46,8 +52,8 @@
 
 .dela-hero__copy p {
   max-width: 34rem;
-  margin: 1.5rem 0 2.25rem;
-  color: #e8e4d4;
+  margin: 1.65rem 0 2.35rem;
+  color: #fff0d5;
   font-size: clamp(1.55rem, 1.6vw, 1.9rem);
   line-height: 1.5;
 }
@@ -63,7 +69,8 @@
   padding: 1rem 1.85rem;
   border-radius: 99rem;
   background: var(--dela-gold);
-  color: var(--dela-ink);
+  color: #20372a;
+  box-shadow: 0 .5rem 1.4rem #132a2440;
   font-weight: 700;
   line-height: 1.3;
   text-decoration: none;
@@ -91,8 +98,10 @@
   position: relative;
   min-width: 0;
   overflow: hidden;
+  margin: 0 .9rem .9rem;
+  border-radius: clamp(1.5rem, 2.4vw, 2.55rem);
   aspect-ratio: 16 / 10;
-  background: #9b602d;
+  background: #a26436;
 }
 
 .dela-hero__media img {
@@ -101,7 +110,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 54%;
+  object-position: 50% 53%;
 }
 
 .dela-shop,
@@ -111,12 +120,12 @@
 
 .dela-shop__heading {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: .8rem 1.5rem;
   flex-wrap: wrap;
   margin-bottom: clamp(1.35rem, 2.25vw, 2.15rem);
-  padding-bottom: 1.2rem;
+  padding-bottom: 1.25rem;
   border-bottom: 1px solid var(--dela-border);
 }
 
@@ -130,12 +139,15 @@
 .dela-shop__heading a {
   display: inline-flex;
   align-items: center;
-  gap: .45rem;
+  gap: .55rem;
   min-height: 4.4rem;
-  color: inherit;
+  padding: .5rem 1.35rem;
+  border: 1px solid #d9c9ac;
+  border-radius: 99rem;
+  background: #fff7e6;
+  color: var(--dela-ink);
   font-weight: 700;
-  text-decoration-thickness: 1px;
-  text-underline-offset: .3em;
+  text-decoration: none;
 }
 
 .dela-shop__heading a .dela-arrow {
@@ -163,8 +175,9 @@
 .dela-collection {
   min-width: 0;
   border: 1px solid var(--dela-border);
-  border-radius: 1.7rem;
-  background: #f3f0e7;
+  border-radius: clamp(1.65rem, 2.2vw, 2.3rem);
+  background: var(--dela-surface);
+  box-shadow: 0 .45rem 1.4rem #432d0f0b;
 }
 
 .dela-product__link {
@@ -184,7 +197,9 @@
   overflow: hidden;
   place-items: center;
   aspect-ratio: 4 / 3;
-  background: #faf8f3;
+  margin: .65rem .65rem 0;
+  border-radius: calc(clamp(1.65rem, 2.2vw, 2.3rem) - .65rem);
+  background: #f8efe2;
 }
 
 .dela-product__media img {
@@ -226,10 +241,10 @@
 .dela-product__copy :is(.dela-product__stock, .price--sold-out + p) {
   margin: .8rem 0 0;
   padding: .3rem .85rem;
-  border: 1px solid var(--dela-border);
+  border: 1px solid #e7c8b9;
   border-radius: 99rem;
-  background: var(--dela-cream);
-  color: var(--dela-ink);
+  background: #f9e9df;
+  color: #783c2e;
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.35;
@@ -244,12 +259,14 @@
   height: 3.7rem;
   place-items: center;
   border-radius: 50%;
-  background: var(--dela-ink);
-  color: var(--dela-cream);
+  border: 1px solid #e6d5b5;
+  background: #fff2d8;
+  color: var(--dela-ink);
   font-size: 1.9rem;
   line-height: 1;
 }
 
+.dela-shop__heading a:focus-visible,
 .dela-product__link:focus-visible,
 .dela-collection__body:focus-visible {
   outline: 2px solid var(--dela-ink);
@@ -260,9 +277,9 @@
   margin-bottom: 1.4rem;
 }
 
-.dela-collection { background: #eeefe5; }
-.dela-collection--sand { background: #f6ecdd; }
-.dela-collection--lavender { background: #edeae7; }
+.dela-collection { background: #eaf0e4; }
+.dela-collection--sand { background: #faedda; }
+.dela-collection--lavender { background: #f0e9dd; }
 
 .dela-collection__body {
   display: block;
@@ -290,11 +307,12 @@
 
 @media screen and (min-width: 750px) {
   .dela-hero {
-    grid-template-columns: 46% 54%;
+    grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
   }
 
   .dela-hero__media {
     min-height: clamp(33rem, 33vw, 47rem);
+    margin: 1.05rem 1.05rem 1.05rem 0;
     aspect-ratio: auto;
   }
 
@@ -305,19 +323,24 @@
   }
 
   .dela-shop__grid--single .dela-product__media {
+    margin: .65rem 0 .65rem .65rem;
     aspect-ratio: 16 / 10;
   }
 }
 
 @media (hover: hover) {
   .dela-hero__button:hover {
-    background: #ffe0ac;
+    background: #ffe0a9;
+  }
+
+  .dela-shop__heading a:hover {
+    background: #f7e5c5;
   }
 
   .dela-product:hover,
   .dela-product:focus-within {
-    border-color: #1d302852;
-    box-shadow: 0 .8rem 2.4rem #1d302814;
+    border-color: #b9a78b;
+    box-shadow: 0 .8rem 2.4rem #3f2d1516;
   }
 
   .dela-product__link:hover h3,
@@ -335,6 +358,10 @@
 
   .dela-product {
     transition: border-color 220ms ease, box-shadow 260ms var(--dela-ease);
+  }
+
+  .dela-shop__heading a {
+    transition: background-color 190ms ease;
   }
 
   .dela-hero__copy > * {
