@@ -10,12 +10,30 @@
   assign og_type = 'website'
   assign og_description = page_description | default: shop.description | default: shop.name
 
+  assign social_image = page_image
   if request.page_type == 'product'
     assign og_type = 'product'
+    assign social_image = product.featured_image | default: page_image
   elsif request.page_type == 'article'
     assign og_type = 'article'
   elsif request.page_type == 'password'
     assign og_url = request.origin
+  endif
+
+  if social_image != blank
+    assign social_image_url = social_image | image_url: width: 1200
+    assign social_image_alt = social_image.alt | default: og_title
+  else
+    assign social_image_url = 'dela-hero.jpg' | asset_url
+    assign social_image_alt = 'Dela lifestyle photo with a travel mug, pouch, and phone stand'
+  endif
+
+  assign url_prefix = social_image_url | slice: 0, 2
+  assign url_first_character = social_image_url | slice: 0, 1
+  if url_prefix == '//'
+    assign social_image_url = social_image_url | prepend: 'https:'
+  elsif url_first_character == '/'
+    assign social_image_url = social_image_url | prepend: request.origin
   endif
 %}
 
@@ -25,12 +43,8 @@
 <meta property="og:type" content="{{ og_type }}">
 <meta property="og:description" content="{{ og_description | escape }}">
 
-{%- if page_image -%}
-  <meta property="og:image" content="http:{{ page_image | image_url }}">
-  <meta property="og:image:secure_url" content="https:{{ page_image | image_url }}">
-  <meta property="og:image:width" content="{{ page_image.width }}">
-  <meta property="og:image:height" content="{{ page_image.height }}">
-{%- endif -%}
+<meta property="og:image" content="{{ social_image_url | escape }}">
+<meta property="og:image:alt" content="{{ social_image_alt | escape }}">
 
 {%- if request.page_type == 'product' -%}
   <meta property="og:price:amount" content="{{ product.price | money_without_currency | strip_html }}">
@@ -43,3 +57,5 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ og_title | escape }}">
 <meta name="twitter:description" content="{{ og_description | escape }}">
+<meta name="twitter:image" content="{{ social_image_url | escape }}">
+<meta name="twitter:image:alt" content="{{ social_image_alt | escape }}">
