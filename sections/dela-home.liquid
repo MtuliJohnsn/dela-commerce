@@ -64,7 +64,7 @@
                 {%- endif -%}
                 {% render 'price', product: product %}
                 {%- unless product.available -%}
-                  <p>{{ 'products.product.sold_out' | t }}</p>
+                  <p class="dela-product__stock">{{ 'products.product.sold_out' | t }}</p>
                 {%- endunless -%}
               </div>
               <span class="dela-product__arrow dela-arrow" aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span>
