@@ -223,7 +223,7 @@
   font-weight: 700;
 }
 
-.dela-product__copy .dela-product__stock {
+.dela-product__copy :is(.dela-product__stock, .price--sold-out + p) {
   margin: .8rem 0 0;
   padding: .3rem .85rem;
   border: 1px solid var(--dela-border);
