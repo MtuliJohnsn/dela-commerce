@@ -7,6 +7,9 @@
 
   if shop_count > 0
     assign shop_url = '#dela-shop-' | append: section.id
+    assign available_products = shop_collection.products | where: 'available', true
+    assign sold_out_products = shop_collection.products | where: 'available', false
+    assign featured_products = available_products | concat: sold_out_products
   endif
 -%}
 
@@ -45,7 +48,7 @@
       </div>
 
       <ul class="dela-shop__grid{% if shop_count == 1 %} dela-shop__grid--single{% endif %}" role="list">
-        {%- for product in shop_collection.products limit: 3 -%}
+        {%- for product in featured_products limit: 4 -%}
           <li class="dela-product">
             <a class="dela-product__link" href="{{ product.url }}">
               {%- if product.featured_image != blank -%}
