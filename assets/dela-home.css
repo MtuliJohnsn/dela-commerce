@@ -17,7 +17,7 @@
   border-radius: clamp(1.8rem, 2vw, 2.8rem);
   background: radial-gradient(ellipse at 4% 14%, #344d3d, var(--dela-ink) 76%);
   color: var(--dela-cream);
-  box-shadow: 0 1.2rem 3.8rem #1d302814;
+  box-shadow: 0 1.2rem 3.8rem #1d30281c;
 }
 
 .dela-hero__copy {
@@ -39,7 +39,7 @@
 
 .dela-hero__copy h1 {
   max-width: 14ch;
-  font-size: clamp(3.85rem, 5.85vw, 8.2rem);
+  font-size: clamp(4rem, 6vw, 8.4rem);
   line-height: .99;
   text-wrap: balance;
 }
@@ -115,7 +115,9 @@
   justify-content: space-between;
   gap: .8rem 1.5rem;
   flex-wrap: wrap;
-  margin-bottom: clamp(1.15rem, 2vw, 1.85rem);
+  margin-bottom: clamp(1.35rem, 2.25vw, 2.15rem);
+  padding-bottom: 1.2rem;
+  border-bottom: 1px solid var(--dela-border);
 }
 
 .dela-shop h2,
@@ -126,6 +128,10 @@
 }
 
 .dela-shop__heading a {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 4.4rem;
   color: inherit;
   font-weight: 700;
   text-decoration-thickness: 1px;
@@ -164,6 +170,7 @@
 .dela-product__link {
   position: relative;
   display: grid;
+  grid-template-rows: auto 1fr;
   height: 100%;
   overflow: hidden;
   border-radius: inherit;
@@ -177,7 +184,7 @@
   overflow: hidden;
   place-items: center;
   aspect-ratio: 4 / 3;
-  background: #fff;
+  background: #faf8f3;
 }
 
 .dela-product__media img {
@@ -186,17 +193,21 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  padding: 1rem;
 }
 
 .dela-product__copy {
-  align-self: center;
-  padding: clamp(1.8rem, 3.1vw, 3.8rem);
-  padding-right: max(clamp(1.8rem, 3.1vw, 3.8rem), 5.5rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: clamp(1.6rem, 2.4vw, 2.7rem);
 }
 
 .dela-product h3 {
-  font-size: clamp(2.4rem, 3.35vw, 4.35rem);
-  line-height: 1.08;
+  font-size: clamp(2.2rem, 2.45vw, 3.3rem);
+  line-height: 1.12;
+  text-wrap: pretty;
 }
 
 .dela-product__copy p {
@@ -210,6 +221,18 @@
   margin-top: 1rem;
   color: var(--dela-ink);
   font-weight: 700;
+}
+
+.dela-product__copy .dela-product__stock {
+  margin: .8rem 0 0;
+  padding: .3rem .85rem;
+  border: 1px solid var(--dela-border);
+  border-radius: 99rem;
+  background: var(--dela-cream);
+  color: var(--dela-ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 .dela-product__arrow {
@@ -276,7 +299,9 @@
   }
 
   .dela-shop__grid--single .dela-product__link:has(.dela-product__media) {
-    grid-template-columns: 40% 1fr;
+    grid-template-columns: 40% minmax(0, 1fr);
+    grid-template-rows: 1fr;
+    align-items: center;
   }
 
   .dela-shop__grid--single .dela-product__media {
@@ -289,6 +314,12 @@
     background: #ffe0ac;
   }
 
+  .dela-product:hover,
+  .dela-product:focus-within {
+    border-color: #1d302852;
+    box-shadow: 0 .8rem 2.4rem #1d302814;
+  }
+
   .dela-product__link:hover h3,
   .dela-collection__body:hover h3 {
     text-decoration: underline;
@@ -298,8 +329,16 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  :root:has(.dela-home) {
+    scroll-behavior: smooth;
+  }
+
+  .dela-product {
+    transition: border-color 220ms ease, box-shadow 260ms var(--dela-ease);
+  }
+
   .dela-hero__copy > * {
-    animation: dela-rise-in 520ms var(--dela-ease) backwards;
+    animation: dela-rise-in 440ms var(--dela-ease) backwards;
   }
 
   .dela-hero__copy p {
@@ -312,14 +351,14 @@
   }
 
   .dela-hero__media img {
-    animation: dela-image-in 750ms var(--dela-ease) backwards;
+    animation: dela-image-in 600ms var(--dela-ease) backwards;
   }
 
   .dela-hero__button span,
   .dela-product__arrow,
   .dela-product__media img,
   .dela-collection__body {
-    transition: transform 220ms var(--dela-ease);
+    transition: transform 280ms var(--dela-ease);
   }
 
   @media (hover: hover) {
@@ -336,27 +375,18 @@
       transform: translateY(-2px);
     }
   }
-
-  @supports (animation-timeline: view()) {
-    .dela-product,
-    .dela-collection {
-      animation: dela-rise-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 33%;
-    }
-  }
 }
 
 @keyframes dela-rise-in {
   from {
-    opacity: .74;
-    transform: translateY(.85rem);
+    opacity: .88;
+    transform: translateY(.65rem);
   }
 }
 
 @keyframes dela-image-in {
   from {
-    opacity: .86;
-    transform: scale(1.04);
+    opacity: .94;
+    transform: scale(1.025);
   }
 }
